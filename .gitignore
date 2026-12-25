@@ -50,6 +50,10 @@ pnpm-debug.log*
 Thumbs.db
 *.log
 
+# Runtime local stores
+backend/glossary.json
+backend/verified_queries.json
+
 # IDE & Editor caches
 .vscode/
 .idea/

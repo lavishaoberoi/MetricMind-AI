@@ -82,8 +82,13 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   };
 
   const handleVerifySave = async (idx: number, item: QueryResponse) => {
-    await verifyAndSaveMetric(item);
-    setVerifiedMap((prev) => ({ ...prev, [idx]: true }));
+    setError(null);
+    try {
+      await verifyAndSaveMetric(item);
+      setVerifiedMap((prev) => ({ ...prev, [idx]: true }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to verify and save metric');
+    }
   };
 
   return (

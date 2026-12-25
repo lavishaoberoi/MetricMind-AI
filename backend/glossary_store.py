@@ -45,7 +45,7 @@ def _ensure_glossary_file() -> list[dict[str, Any]]:
         return list(DEFAULT_GLOSSARY_TERMS)
     try:
         data = json.loads(GLOSSARY_PATH.read_text(encoding="utf-8"))
-        if isinstance(data, list):
+        if isinstance(data, list) and len(data) > 0:
             return data
     except Exception:
         pass
