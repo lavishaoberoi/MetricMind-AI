@@ -10,7 +10,6 @@ import {
   PanelLeftOpen,
   RotateCcw,
   Settings,
-  ShieldAlert,
   Sparkles,
   Sun,
   Upload,
@@ -62,13 +61,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'schema',
-      label: 'Schema & Profiling',
+      label: 'Data Explorer',
       icon: <Database className="w-4 h-4 shrink-0" />,
-    },
-    {
-      id: 'payload',
-      label: 'AI Payload Inspector',
-      icon: <ShieldAlert className="w-4 h-4 shrink-0" />,
     },
   ];
 
@@ -253,12 +247,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Bottom Footer: Zero-Row Exposure Card, AI Settings, Theme Toggle */}
       <div className="p-3 border-t border-[#E4E4E7] dark:border-white/[0.08] space-y-2">
         {/* Warm Butter Yellow Zero-Row Exposure Card */}
-        <button
-          type="button"
-          onClick={() => onSelectSection('payload')}
-          title="Zero-Row Exposure Active — Click to inspect last AI payload"
-          className={`w-full rounded-lg border border-[#FACC15]/60 bg-[#FEF9C3] dark:bg-[#FACC15]/12 dark:border-[#FACC15]/30 text-[#854D0E] dark:text-[#FACC15] transition-all hover:brightness-95 cursor-pointer ${
-            collapsed ? 'p-2 flex justify-center' : 'p-2.5 text-left'
+        <div
+          className={`w-full rounded-lg border border-[#FACC15]/60 bg-[#FEF9C3] dark:bg-[#FACC15]/12 dark:border-[#FACC15]/30 text-[#854D0E] dark:text-[#FACC15] ${
+            collapsed ? 'p-2 flex justify-center' : 'p-2.5 text-left space-y-2'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -270,11 +261,34 @@ export const Sidebar: React.FC<SidebarProps> = ({
             )}
           </div>
           {!collapsed && (
-            <p className="mt-1 text-[10px] opacity-85 leading-snug">
-              Schema-only firewall. {lastQueryTs > 0 ? 'Click to inspect payload.' : 'No raw rows ever leave.'}
-            </p>
+            <>
+              <p className="text-[10px] opacity-85 leading-snug">
+                Schema-only firewall. Raw rows never leave your session.
+              </p>
+              <button
+                type="button"
+                onClick={() => onSelectSection('payload')}
+                className={`w-full py-1 px-2 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  activeSection === 'payload'
+                    ? 'bg-[#854D0E] text-[#FEF9C3] border-[#854D0E] dark:bg-[#FACC15] dark:text-[#09090B] dark:border-[#FACC15]'
+                    : 'bg-white/80 dark:bg-[#09090B]/60 border-[#854D0E]/30 dark:border-[#FACC15]/30 hover:bg-white dark:hover:bg-[#09090B]'
+                }`}
+              >
+                Inspect AI Payload{lastQueryTs > 0 ? ' •' : ''}
+              </button>
+            </>
           )}
-        </button>
+          {collapsed && (
+            <button
+              type="button"
+              onClick={() => onSelectSection('payload')}
+              title="Zero-Row Exposure Active — Inspect AI Payload"
+              className="sr-only"
+            >
+              Inspect AI Payload
+            </button>
+          )}
+        </div>
 
         {/* AI & BYOK Settings */}
         <button

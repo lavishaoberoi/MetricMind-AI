@@ -131,10 +131,12 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
         {
           type: 'scatter',
           mode: 'markers',
-          name: 'Anomaly (>2.5σ / IForest)',
+          name: 'Unusual Shift',
           x: anomalyPoints.map((p) => p.date),
           y: anomalyPoints.map((p) => p.value),
-          text: anomalyPoints.map((p) => `Z=${p.z_score}σ (${p.direction})`),
+          text: anomalyPoints.map(
+            (p) => `${p.direction === 'spike' ? 'Spike' : 'Drop'} (${p.z_score}σ)`
+          ),
           marker: {
             color: anomalyPoints.map((p) => (p.direction === 'spike' ? '#FACC15' : '#F472B6')),
             size: 10,
@@ -188,6 +190,29 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
       }
     };
 
+    const summarySentence = useMemo(() => {
+      if (!data) return null;
+      const metricLabel = metric.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+      const count = data.summary.anomaly_count;
+      if (count === 0 || data.anomalies.length === 0) {
+        return `No unusual shifts detected in ${metricLabel} across the analyzed period.`;
+      }
+      const biggest = [...data.anomalies].sort(
+        (a, b) => Math.abs(b.deviation_pct) - Math.abs(a.deviation_pct)
+      )[0];
+      const parsedDate = new Date(`${biggest.date}T00:00:00`);
+      const formattedDate = Number.isNaN(parsedDate.getTime())
+        ? biggest.date
+        : parsedDate.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          });
+      const kindWord = biggest.direction === 'spike' ? 'spike' : 'drop';
+      const sign = biggest.deviation_pct > 0 ? '+' : '';
+      return `Detected ${count} unusual shift${count === 1 ? '' : 's'} in ${metricLabel} — largest ${kindWord} was ${sign}${Math.round(biggest.deviation_pct)}% on ${formattedDate}.`;
+    }, [data, metric]);
+
     return (
       <div className="space-y-5">
         {/* Header & Metric Selector */}
@@ -198,10 +223,10 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
             </div>
             <div>
               <h3 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
-                IsolationForest + Z-Score (&gt; 2.5σ) Anomaly Monitor
+                Unusual Activity Monitor
               </h3>
               <p className="text-xs text-[#71717A]">
-                Pre-computed across all metrics for instant switching and root-cause drilldown.
+                Automatically highlights unexpected spikes, drops, and pattern shifts across your metrics.
               </p>
             </div>
           </div>
@@ -223,6 +248,14 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
             ))}
           </div>
         </div>
+
+        {/* Plain-English Summary Banner */}
+        {summarySentence && (
+          <div className="rounded-xl border border-[#FACC15]/60 dark:border-[#FACC15]/30 bg-[#FEF9C3]/75 dark:bg-[#FACC15]/[0.08] px-4 py-3 flex items-center gap-2.5 text-xs font-medium text-[#854D0E] dark:text-[#FACC15]">
+            <span className="w-2 h-2 rounded-full bg-[#FACC15] shrink-0" />
+            <span>{summarySentence}</span>
+          </div>
+        )}
 
         {/* Time-Series Chart */}
         <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-4 relative">
@@ -272,42 +305,54 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
                       <th className="py-2 pr-3 font-medium">Date</th>
                       <th className="py-2 pr-3 font-medium">Actual</th>
                       <th className="py-2 pr-3 font-medium">Expected</th>
-                      <th className="py-2 pr-3 font-medium">Z-Score</th>
+                      <th className="py-2 pr-3 font-medium">Severity</th>
                       <th className="py-2 pr-3 font-medium">Deviation</th>
-                      <th className="py-2 pr-3 font-medium">Method</th>
+                      <th className="py-2 pr-3 font-medium">Trigger</th>
                       <th className="py-2 text-right font-medium">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E4E4E7] dark:divide-white/[0.06]">
-                    {data.anomalies.map((anom) => (
-                      <tr key={anom.id} className="text-[#09090B] dark:text-[#FAFAFA]">
-                        <td className="py-2.5 pr-3 font-mono font-medium">{anom.date}</td>
-                        <td className="py-2.5 pr-3 font-mono">{anom.value.toLocaleString()}</td>
-                        <td className="py-2.5 pr-3 font-mono text-[#71717A]">
-                          {anom.expected_value.toLocaleString()}
-                        </td>
-                        <td className="py-2.5 pr-3 font-mono">
-                          <span
-                            className={`px-1.5 py-0.5 rounded font-semibold ${
-                              anom.direction === 'spike'
-                                ? 'bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
-                                : 'bg-[#FCE7F3] text-[#9D174D] dark:bg-[#F472B6]/15 dark:text-[#F472B6]'
-                            }`}
-                          >
-                            {anom.z_score > 0 ? '+' : ''}
-                            {anom.z_score}σ
-                          </span>
-                        </td>
-                        <td className="py-2.5 pr-3 font-mono">
-                          {anom.deviation_pct > 0 ? '+' : ''}
-                          {anom.deviation_pct}%
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <span className="px-2 py-0.5 rounded-md bg-[#F8F9FA] dark:bg-white/[0.06] border border-[#E4E4E7] dark:border-white/[0.08] text-[11px]">
-                            {anom.detection_method}
-                          </span>
-                        </td>
-                        <td className="py-2.5 text-right">
+                    {data.anomalies.map((anom) => {
+                      const isCritical =
+                        anom.severity === 'critical' || Math.abs(anom.z_score) >= 3.5;
+                      const triggerLabel =
+                        anom.detection_method === 'IsolationForest'
+                          ? 'Pattern Shift'
+                          : anom.direction === 'spike'
+                          ? 'Spike'
+                          : 'Drop';
+                      return (
+                        <tr key={anom.id} className="text-[#09090B] dark:text-[#FAFAFA]">
+                          <td className="py-2.5 pr-3 font-mono font-medium">{anom.date}</td>
+                          <td className="py-2.5 pr-3 font-mono">{anom.value.toLocaleString()}</td>
+                          <td className="py-2.5 pr-3 font-mono text-[#71717A]">
+                            {anom.expected_value.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span
+                              title={`Statistical Z-Score: ${anom.z_score > 0 ? '+' : ''}${anom.z_score}σ`}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold cursor-help ${
+                                isCritical
+                                  ? 'bg-[#FCE7F3] text-[#9D174D] dark:bg-[#F472B6]/15 dark:text-[#F472B6]'
+                                  : 'bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                              }`}
+                            >
+                              {isCritical ? 'Critical' : 'Moderate'}
+                            </span>
+                          </td>
+                          <td className="py-2.5 pr-3 font-mono">
+                            {anom.deviation_pct > 0 ? '+' : ''}
+                            {anom.deviation_pct}%
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span
+                              title={`Detection method: ${anom.detection_method}`}
+                              className="inline-flex items-center px-2 py-0.5 rounded-md bg-[#F8F9FA] dark:bg-white/[0.06] border border-[#E4E4E7] dark:border-white/[0.08] text-[11px] font-medium cursor-help"
+                            >
+                              {triggerLabel}
+                            </span>
+                          </td>
+                          <td className="py-2.5 text-right">
                           <button
                             type="button"
                             onClick={() => handleInvestigate(anom.id, anom.date)}
@@ -323,7 +368,8 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
                           </button>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

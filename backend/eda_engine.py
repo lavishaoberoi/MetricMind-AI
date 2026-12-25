@@ -63,11 +63,47 @@ def _compute_growth_and_sparkline(
 
 def _infer_format(col_name: str) -> str:
     lower = col_name.lower()
-    if any(k in lower for k in ("revenue", "refund", "cac", "cost", "price", "sales", "amount", "profit")):
+    if any(
+        k in lower
+        for k in (
+            "revenue",
+            "refund",
+            "cac",
+            "cost",
+            "price",
+            "sales",
+            "amount",
+            "profit",
+            "income",
+            "spend",
+            "budget",
+            "arr",
+            "mrr",
+            "ltv",
+        )
+    ):
         return "currency"
-    if any(k in lower for k in ("churn", "rate", "pct", "percent", "margin")):
+    if any(k in lower for k in ("churn", "rate", "pct", "percent", "margin", "ratio", "conversion")):
         return "percent"
     return "number"
+
+
+def _kpi_relevance_score(col_name: str, series: pd.Series) -> tuple[int, int]:
+    """Rank numeric columns by business relevance for the top KPI strip."""
+    lower = col_name.lower()
+    if any(k in lower for k in ("_id", "id_", "index", "zip", "postal", "year", "month", "day")) or lower == "id":
+        return (0, 0)
+    fmt = _infer_format(col_name)
+    if fmt == "currency":
+        tier = 4
+    elif fmt == "percent":
+        tier = 3
+    elif any(k in lower for k in ("order", "customer", "user", "qty", "quantity", "units", "sessions", "leads")):
+        tier = 2
+    else:
+        tier = 1
+    non_null = int(series.notna().sum())
+    return (tier, non_null)
 
 
 def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
@@ -81,20 +117,14 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
     date_col = _find_date_column(df)
     numeric_cols = [str(c) for c in df.columns if is_numeric_dtype(df[c])]
 
-    # Build 4 Executive KPI Cards
+    # Dynamically pick top 4 most relevant numeric columns for any uploaded dataset
     kpis: list[dict[str, Any]] = []
-    preferred_order = ["revenue", "refunds", "cac", "churn", "orders", "active_customers"]
-    selected_cols: list[str] = []
-    for pref in preferred_order:
-        for nc in numeric_cols:
-            if pref == nc.lower() or pref in nc.lower():
-                if nc not in selected_cols:
-                    selected_cols.append(nc)
-                    break
-    for nc in numeric_cols:
-        if nc not in selected_cols:
-            selected_cols.append(nc)
-    selected_cols = selected_cols[:4]
+    ranked_cols = sorted(
+        numeric_cols,
+        key=lambda nc: _kpi_relevance_score(nc, df[nc]),
+        reverse=True,
+    )
+    selected_cols = ranked_cols[:4]
 
     for col in selected_cols:
         fmt = _infer_format(col)

@@ -12,7 +12,7 @@ import type { AISettings, EdaResponse } from './types';
 const SECTION_TITLES: Record<NavSection, string> = {
   notebook: 'Analytics Notebook',
   anomalies: 'Anomaly Monitor',
-  schema: 'Schema & Profiling',
+  schema: 'Data Explorer',
   payload: 'AI Payload Inspector',
 };
 

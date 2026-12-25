@@ -20,7 +20,13 @@ function formatKpiValue(kpi: KpiCard): string {
   if (kpi.format === 'percent') {
     return `${kpi.value.toFixed(2)}%`;
   }
-  return kpi.value.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  if (Math.abs(kpi.value) >= 1_000_000) {
+    return `${(kpi.value / 1_000_000).toFixed(2)}M`;
+  }
+  if (Math.abs(kpi.value) >= 10_000) {
+    return `${(kpi.value / 1_000).toFixed(1)}K`;
+  }
+  return kpi.value.toLocaleString(undefined, { maximumFractionDigits: 2 });
 }
 
 function Sparkline({ data, isAlert }: { data: number[]; isAlert: boolean }) {
@@ -67,7 +73,17 @@ export const KpiHeader: React.FC<KpiHeaderProps> = ({ eda, loading }) => {
   return (
     <section className="mb-6">
       {/* Unified Minimalist KPI Strip */}
-      <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4E7] dark:divide-white/[0.08]">
+      <div
+        className={`rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] grid grid-cols-1 sm:grid-cols-2 ${
+          eda.kpis.length >= 4
+            ? 'xl:grid-cols-4'
+            : eda.kpis.length === 3
+            ? 'xl:grid-cols-3'
+            : eda.kpis.length === 2
+            ? 'xl:grid-cols-2'
+            : 'xl:grid-cols-1'
+        } divide-y sm:divide-y-0 sm:divide-x divide-[#E4E4E7] dark:divide-white/[0.08]`}
+      >
         {eda.kpis.map((kpi, idx) => {
           const isInverseMetric =
             kpi.id.includes('refund') || kpi.id.includes('churn') || kpi.id.includes('cac');
