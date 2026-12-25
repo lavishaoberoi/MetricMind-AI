@@ -1,0 +1,1201 @@
+date,region,channel,product_category,revenue,refunds,cac,churn,orders,active_customers
+2026-02-01,APAC,Enterprise Sales,Analytics Suite,5084.75,262.14,411.28,2.76,27,65
+2026-02-01,Europe,Enterprise Sales,API Usage,5458.36,207.76,413.03,2.02,22,75
+2026-02-01,APAC,Partner Referral,Analytics Suite,3394.78,153.31,174.94,2.45,15,57
+2026-02-01,Europe,Enterprise Sales,API Usage,5946.47,259.88,403.53,1.87,21,65
+2026-02-02,North America,Organic Search,API Usage,5695.67,67.2,89.67,2.98,25,73
+2026-02-02,LATAM,Organic Search,SaaS Core,3484.03,111.59,132.56,2.74,18,58
+2026-02-02,APAC,Enterprise Sales,Enterprise Add-on,5717.35,236.93,469.63,1.74,21,74
+2026-02-02,APAC,Paid Social,SaaS Core,3098.6,117.99,198.5,2.84,11,30
+2026-02-03,North America,Organic Search,SaaS Core,5553.79,248.36,67.29,2.62,22,61
+2026-02-03,Europe,Paid Social,Support Tier,5261.97,286.38,203.94,2.93,20,65
+2026-02-03,North America,Partner Referral,Analytics Suite,6201.86,238.54,162.73,2.43,30,111
+2026-02-03,LATAM,Partner Referral,Support Tier,2741.41,83.25,184.71,2.21,11,31
+2026-02-04,Europe,Enterprise Sales,Enterprise Add-on,5508.54,251.04,423.01,2.23,30,88
+2026-02-04,APAC,Paid Social,Enterprise Add-on,3812.57,146.43,228.78,2.35,19,72
+2026-02-04,Europe,Organic Search,Enterprise Add-on,6049.71,243.7,106.64,2.66,21,56
+2026-02-04,North America,Paid Social,SaaS Core,5336.87,207.02,209.77,2.73,20,50
+2026-02-05,Europe,Paid Social,SaaS Core,5133.77,342.22,219.63,2.55,25,81
+2026-02-05,North America,Enterprise Sales,Enterprise Add-on,8806.72,152.82,409.56,2.42,46,112
+2026-02-05,APAC,Enterprise Sales,SaaS Core,6320.68,238.47,375.15,2.46,22,58
+2026-02-05,Europe,Organic Search,Support Tier,4237.26,177.79,69.45,4.03,22,72
+2026-02-06,APAC,Organic Search,SaaS Core,4971.52,166.09,70.33,2.23,24,80
+2026-02-06,North America,Organic Search,SaaS Core,6033.35,313.12,111.81,2.34,30,93
+2026-02-06,LATAM,Email,API Usage,3036.89,154.72,67.4,4.46,17,50
+2026-02-06,APAC,Enterprise Sales,SaaS Core,5377.69,223.04,423.44,2.88,25,80
+2026-02-07,APAC,Organic Search,Support Tier,3698.36,144.32,54.53,1.89,13,43
+2026-02-07,North America,Email,Analytics Suite,4200.19,171.24,30.0,3.11,19,67
+2026-02-07,Europe,Paid Social,SaaS Core,3526.43,144.05,239.59,2.15,15,53
+2026-02-07,North America,Paid Social,Analytics Suite,4673.87,192.27,163.87,3.15,18,60
+2026-02-08,North America,Email,Analytics Suite,3897.44,155.63,88.94,2.53,16,58
+2026-02-08,Europe,Organic Search,Analytics Suite,3803.77,170.32,54.89,2.41,15,54
+2026-02-08,APAC,Organic Search,API Usage,4344.42,218.46,113.55,3.54,17,44
+2026-02-08,LATAM,Enterprise Sales,Analytics Suite,4302.41,122.48,390.45,2.96,17,64
+2026-02-09,North America,Organic Search,Analytics Suite,5725.2,174.29,118.08,3.19,23,84
+2026-02-09,North America,Enterprise Sales,SaaS Core,9083.25,206.79,480.58,2.89,34,97
+2026-02-09,Europe,Organic Search,Analytics Suite,4635.69,238.88,44.99,2.41,18,44
+2026-02-09,North America,Organic Search,Support Tier,5393.54,241.38,110.3,2.99,20,65
+2026-02-10,North America,Organic Search,Analytics Suite,7139.5,339.54,55.22,3.32,36,108
+2026-02-10,Europe,Paid Social,Analytics Suite,3510.72,92.25,234.39,2.72,14,48
+2026-02-10,North America,Organic Search,Enterprise Add-on,7055.68,434.87,90.45,3.64,27,85
+2026-02-10,Europe,Organic Search,Analytics Suite,4952.22,174.83,97.86,3.12,23,58
+2026-02-11,Europe,Partner Referral,Support Tier,4708.21,206.46,144.94,2.77,17,47
+2026-02-11,APAC,Paid Social,SaaS Core,4102.04,210.84,242.17,2.79,19,69
+2026-02-11,APAC,Paid Social,SaaS Core,4184.91,130.33,193.14,2.73,20,49
+2026-02-11,North America,Organic Search,Enterprise Add-on,5689.67,204.77,122.32,1.96,21,72
+2026-02-12,APAC,Paid Social,Enterprise Add-on,4256.77,187.17,216.0,2.6,21,59
+2026-02-12,APAC,Organic Search,Enterprise Add-on,4554.68,334.46,64.14,2.77,20,61
+2026-02-12,North America,Enterprise Sales,SaaS Core,7196.1,326.07,445.09,2.42,33,104
+2026-02-12,North America,Organic Search,Enterprise Add-on,6213.38,370.75,93.52,2.84,22,61
+2026-02-13,Europe,Email,Analytics Suite,4731.09,261.45,103.97,2.66,21,70
+2026-02-13,North America,Email,Analytics Suite,6040.44,278.15,88.87,3.08,24,81
+2026-02-13,North America,Organic Search,Analytics Suite,6920.09,215.35,77.44,3.01,26,65
+2026-02-13,North America,Organic Search,Analytics Suite,5418.95,290.77,93.13,2.74,22,64
+2026-02-14,APAC,Organic Search,Analytics Suite,3876.16,98.92,97.66,1.9,14,48
+2026-02-14,Europe,Enterprise Sales,API Usage,6189.22,368.94,443.58,3.63,23,78
+2026-02-14,APAC,Organic Search,Analytics Suite,3982.53,176.03,104.63,2.57,18,57
+2026-02-14,APAC,Partner Referral,Enterprise Add-on,3786.59,48.65,168.88,2.61,13,45
+2026-02-15,Europe,Partner Referral,Analytics Suite,4121.67,157.67,160.6,2.46,17,43
+2026-02-15,Europe,Partner Referral,SaaS Core,3908.91,192.29,163.89,2.38,21,54
+2026-02-15,North America,Paid Social,SaaS Core,4161.4,163.93,253.7,3.5,20,66
+2026-02-15,North America,Email,Enterprise Add-on,3113.23,155.24,62.08,3.41,13,44
+2026-02-16,Europe,Organic Search,API Usage,5371.34,175.37,86.31,2.89,27,96
+2026-02-16,Europe,Paid Social,Analytics Suite,4589.75,126.83,212.58,2.59,19,50
+2026-02-16,Europe,Paid Social,SaaS Core,4796.11,197.67,212.82,2.99,22,69
+2026-02-16,APAC,Email,Analytics Suite,2965.93,125.6,31.15,2.69,12,40
+2026-02-17,Europe,Enterprise Sales,SaaS Core,7483.43,285.63,393.49,2.55,42,114
+2026-02-17,Europe,Partner Referral,Analytics Suite,6114.94,339.38,197.97,2.84,22,69
+2026-02-17,Europe,Organic Search,API Usage,5211.79,170.15,90.45,2.41,24,79
+2026-02-17,North America,Email,Analytics Suite,4991.26,226.83,77.5,2.79,26,70
+2026-02-18,North America,Paid Social,Analytics Suite,5782.91,247.21,170.47,2.76,25,73
+2026-02-18,Europe,Paid Social,SaaS Core,5630.68,140.07,237.5,2.98,24,65
+2026-02-18,North America,Email,Enterprise Add-on,4398.23,120.91,58.45,2.31,18,66
+2026-02-18,North America,Paid Social,API Usage,5709.96,240.57,214.41,3.04,24,66
+2026-02-19,APAC,Paid Social,Analytics Suite,3556.33,226.87,228.98,2.15,19,49
+2026-02-19,North America,Enterprise Sales,Enterprise Add-on,8020.83,387.98,399.09,2.34,29,71
+2026-02-19,North America,Organic Search,Enterprise Add-on,6368.78,146.6,48.27,2.36,28,69
+2026-02-19,North America,Paid Social,SaaS Core,6507.82,65.08,245.29,2.06,35,93
+2026-02-20,North America,Organic Search,SaaS Core,7847.71,392.88,100.35,3.21,30,98
+2026-02-20,Europe,Organic Search,SaaS Core,5470.43,223.97,88.09,2.12,22,53
+2026-02-20,Europe,Partner Referral,Enterprise Add-on,4666.69,254.59,143.74,2.27,19,53
+2026-02-20,APAC,Enterprise Sales,Support Tier,7978.61,257.81,377.66,3.34,35,87
+2026-02-21,Europe,Paid Social,Enterprise Add-on,3470.86,159.15,229.93,2.34,15,44
+2026-02-21,North America,Paid Social,SaaS Core,4216.6,216.34,260.5,2.55,18,44
+2026-02-21,APAC,Paid Social,SaaS Core,2505.46,92.9,229.47,2.09,14,46
+2026-02-21,North America,Enterprise Sales,SaaS Core,8209.08,306.31,379.58,3.11,39,131
+2026-02-22,North America,Email,API Usage,4601.13,194.53,66.95,3.12,16,55
+2026-02-22,North America,Email,Enterprise Add-on,5338.5,256.08,60.83,3.06,21,57
+2026-02-22,APAC,Paid Social,API Usage,2662.31,111.4,244.01,2.95,12,43
+2026-02-22,Europe,Paid Social,API Usage,4332.4,228.38,238.35,2.69,21,71
+2026-02-23,North America,Paid Social,SaaS Core,5656.6,208.83,159.31,2.36,22,55
+2026-02-23,Europe,Enterprise Sales,Analytics Suite,7684.25,210.45,422.0,2.2,37,112
+2026-02-23,North America,Paid Social,Support Tier,4463.83,284.55,202.92,3.36,23,80
+2026-02-23,Europe,Enterprise Sales,Enterprise Add-on,8256.9,291.87,378.72,3.07,42,119
+2026-02-24,Europe,Enterprise Sales,SaaS Core,7677.73,274.46,405.85,2.27,30,88
+2026-02-24,North America,Paid Social,Support Tier,5588.47,230.67,234.04,2.67,22,72
+2026-02-24,North America,Paid Social,API Usage,6064.04,259.17,188.9,2.48,32,79
+2026-02-24,Europe,Paid Social,Enterprise Add-on,4105.75,154.98,240.5,2.03,21,79
+2026-02-25,North America,Organic Search,Enterprise Add-on,5997.14,250.73,111.79,2.75,24,63
+2026-02-25,North America,Organic Search,SaaS Core,6089.92,253.11,96.03,2.42,25,61
+2026-02-25,North America,Enterprise Sales,API Usage,6684.31,293.6,390.91,2.13,26,63
+2026-02-25,LATAM,Paid Social,Enterprise Add-on,3446.64,55.38,203.45,1.84,17,50
+2026-02-26,LATAM,Organic Search,SaaS Core,4111.65,257.76,117.57,1.79,16,58
+2026-02-26,Europe,Enterprise Sales,Analytics Suite,6406.24,258.68,376.75,2.45,23,82
+2026-02-26,North America,Partner Referral,Support Tier,6373.38,308.39,188.42,2.6,26,96
+2026-02-26,LATAM,Organic Search,API Usage,3465.24,93.01,91.37,2.17,17,54
+2026-02-27,APAC,Partner Referral,SaaS Core,4505.81,165.9,162.89,3.01,18,55
+2026-02-27,APAC,Email,SaaS Core,3327.83,115.16,30.0,2.61,15,44
+2026-02-27,Europe,Enterprise Sales,Support Tier,6256.54,363.92,406.77,2.97,34,84
+2026-02-27,North America,Enterprise Sales,Support Tier,9830.4,349.53,423.5,2.55,46,169
+2026-02-28,North America,Organic Search,Enterprise Add-on,5221.32,262.84,65.6,2.22,19,59
+2026-02-28,LATAM,Email,Analytics Suite,2868.45,99.95,72.97,2.71,13,39
+2026-02-28,Europe,Paid Social,Enterprise Add-on,3721.02,137.76,226.96,1.96,14,44
+2026-02-28,North America,Email,Enterprise Add-on,3667.2,144.12,47.84,2.95,16,56
+2026-03-01,North America,Enterprise Sales,SaaS Core,8150.34,457.42,428.8,2.13,34,92
+2026-03-01,Europe,Organic Search,SaaS Core,4589.01,97.34,46.55,3.16,25,85
+2026-03-01,North America,Organic Search,SaaS Core,5744.31,158.13,102.63,2.46,23,78
+2026-03-01,APAC,Enterprise Sales,API Usage,5745.4,118.24,445.63,3.23,30,108
+2026-03-02,APAC,Enterprise Sales,SaaS Core,5680.6,170.63,441.68,2.03,24,58
+2026-03-02,APAC,Organic Search,SaaS Core,4530.58,149.84,103.58,2.28,22,58
+2026-03-02,Europe,Partner Referral,Enterprise Add-on,4856.35,117.72,158.36,2.86,22,67
+2026-03-02,Europe,Partner Referral,SaaS Core,4168.77,141.42,151.01,3.29,17,61
+2026-03-03,Europe,Paid Social,SaaS Core,4429.25,87.87,218.34,3.57,24,90
+2026-03-03,Europe,Paid Social,Enterprise Add-on,5336.25,164.37,236.96,2.67,25,81
+2026-03-03,North America,Organic Search,Enterprise Add-on,6704.52,370.12,77.24,3.66,23,62
+2026-03-03,North America,Partner Referral,Analytics Suite,5126.15,238.06,181.66,2.49,28,74
+2026-03-04,North America,Paid Social,Support Tier,4583.01,201.94,271.93,3.25,21,69
+2026-03-04,Europe,Partner Referral,SaaS Core,6000.46,185.83,163.64,2.13,28,75
+2026-03-04,North America,Paid Social,Support Tier,5612.98,140.9,195.42,2.88,25,79
+2026-03-04,North America,Enterprise Sales,Support Tier,8054.37,237.36,380.42,1.36,32,114
+2026-03-05,North America,Organic Search,API Usage,6309.1,261.98,112.08,2.03,30,88
+2026-03-05,Europe,Organic Search,Analytics Suite,4309.97,222.18,93.69,2.91,19,56
+2026-03-05,North America,Partner Referral,Analytics Suite,7254.55,376.7,184.29,1.93,29,71
+2026-03-05,LATAM,Paid Social,Analytics Suite,2994.9,146.56,213.26,2.88,14,39
+2026-03-06,Europe,Paid Social,Analytics Suite,5375.41,182.16,243.27,3.15,19,64
+2026-03-06,North America,Email,SaaS Core,5179.65,218.94,58.52,2.37,18,52
+2026-03-06,Europe,Email,Support Tier,4892.72,188.2,45.88,2.12,25,66
+2026-03-06,North America,Partner Referral,Analytics Suite,6372.37,253.54,156.18,2.39,29,74
+2026-03-07,LATAM,Organic Search,API Usage,3253.21,209.53,68.66,2.12,16,41
+2026-03-07,Europe,Enterprise Sales,Enterprise Add-on,6273.94,141.9,453.77,2.59,31,103
+2026-03-07,APAC,Partner Referral,SaaS Core,3824.86,150.77,162.88,2.71,16,52
+2026-03-07,North America,Paid Social,Enterprise Add-on,4823.15,266.86,239.18,2.48,20,63
+2026-03-08,Europe,Organic Search,Enterprise Add-on,4172.84,107.97,83.19,3.57,18,56
+2026-03-08,Europe,Partner Referral,Enterprise Add-on,5020.36,175.3,141.86,2.25,24,63
+2026-03-08,LATAM,Paid Social,SaaS Core,2276.44,82.36,219.85,3.42,11,34
+2026-03-08,Europe,Enterprise Sales,SaaS Core,5771.81,228.24,434.23,2.08,20,50
+2026-03-09,Europe,Email,Enterprise Add-on,4181.36,102.21,50.54,2.69,15,55
+2026-03-09,North America,Enterprise Sales,Enterprise Add-on,9254.19,449.27,390.85,3.3,49,122
+2026-03-09,North America,Paid Social,Support Tier,5410.68,266.9,228.42,3.27,21,63
+2026-03-09,Europe,Paid Social,SaaS Core,4795.45,228.23,235.98,2.42,21,50
+2026-03-10,Europe,Paid Social,SaaS Core,4525.13,146.73,261.14,2.96,18,63
+2026-03-10,North America,Organic Search,SaaS Core,5286.72,227.07,102.78,2.88,22,58
+2026-03-10,APAC,Partner Referral,Enterprise Add-on,4399.36,141.25,179.17,2.35,16,59
+2026-03-10,APAC,Partner Referral,Enterprise Add-on,3795.41,145.52,180.82,2.99,20,49
+2026-03-11,North America,Organic Search,Analytics Suite,5169.52,339.58,69.63,3.67,24,85
+2026-03-11,Europe,Paid Social,Support Tier,4706.32,202.62,203.81,2.91,16,53
+2026-03-11,North America,Partner Referral,SaaS Core,6592.97,190.78,141.15,2.96,33,91
+2026-03-11,Europe,Organic Search,Analytics Suite,5663.88,249.12,65.69,3.02,29,78
+2026-03-12,North America,Paid Social,SaaS Core,6140.27,166.59,242.5,1.85,24,70
+2026-03-12,Europe,Paid Social,SaaS Core,3525.24,101.57,231.38,2.9,13,46
+2026-03-12,APAC,Enterprise Sales,Enterprise Add-on,5207.84,159.09,411.75,2.09,21,76
+2026-03-12,APAC,Organic Search,SaaS Core,5804.89,215.43,37.96,2.33,22,58
+2026-03-13,North America,Enterprise Sales,Analytics Suite,7712.98,403.44,455.22,3.84,30,87
+2026-03-13,LATAM,Paid Social,Analytics Suite,3422.48,165.52,205.33,2.51,18,49
+2026-03-13,North America,Enterprise Sales,Analytics Suite,8108.27,387.19,455.14,2.24,33,85
+2026-03-13,North America,Organic Search,Enterprise Add-on,6665.75,199.38,63.12,3.28,25,83
+2026-03-14,Europe,Paid Social,Analytics Suite,3474.12,125.23,207.13,2.13,13,37
+2026-03-14,North America,Paid Social,Enterprise Add-on,4991.7,224.59,176.54,2.4,24,65
+2026-03-14,APAC,Organic Search,SaaS Core,3859.15,135.41,102.97,3.34,20,72
+2026-03-14,APAC,Organic Search,SaaS Core,3584.26,139.56,70.77,2.67,13,45
+2026-03-15,North America,Organic Search,Analytics Suite,4671.3,218.87,71.39,1.79,22,77
+2026-03-15,LATAM,Paid Social,Support Tier,2674.16,102.06,194.8,2.95,15,37
+2026-03-15,North America,Organic Search,SaaS Core,4563.24,203.0,112.1,2.43,17,63
+2026-03-15,Europe,Email,Enterprise Add-on,3593.92,213.91,77.65,3.5,15,48
+2026-03-16,North America,Paid Social,Analytics Suite,7643.47,306.58,264.86,2.32,35,109
+2026-03-16,LATAM,Partner Referral,API Usage,4045.83,222.41,149.91,3.23,22,53
+2026-03-16,North America,Email,Enterprise Add-on,5679.48,273.48,66.81,3.63,31,113
+2026-03-16,North America,Organic Search,Analytics Suite,6556.66,169.56,66.63,2.18,25,79
+2026-03-17,Europe,Enterprise Sales,Analytics Suite,5468.48,163.38,402.63,2.54,23,82
+2026-03-17,LATAM,Partner Referral,API Usage,2902.72,95.3,153.59,2.86,15,50
+2026-03-17,APAC,Enterprise Sales,SaaS Core,7306.15,238.16,420.22,2.18,33,116
+2026-03-17,APAC,Paid Social,Support Tier,3687.61,151.22,247.37,2.8,19,64
+2026-03-18,APAC,Paid Social,SaaS Core,3738.33,182.29,246.8,2.53,19,70
+2026-03-18,APAC,Organic Search,API Usage,4605.75,257.03,76.46,2.52,22,60
+2026-03-18,Europe,Paid Social,SaaS Core,4056.76,184.14,246.97,2.68,17,46
+2026-03-18,North America,Email,SaaS Core,4435.12,164.53,61.03,2.69,22,75
+2026-03-19,APAC,Email,SaaS Core,3682.51,70.32,54.86,2.74,17,53
+2026-03-19,Europe,Organic Search,Enterprise Add-on,4780.55,204.5,79.41,2.32,21,68
+2026-03-19,North America,Enterprise Sales,SaaS Core,8112.96,343.04,397.68,2.34,36,122
+2026-03-19,North America,Paid Social,SaaS Core,5230.63,230.21,263.33,2.58,27,85
+2026-03-20,APAC,Email,Enterprise Add-on,3950.52,257.45,68.76,2.63,21,74
+2026-03-20,North America,Organic Search,Enterprise Add-on,6470.44,360.06,98.84,2.41,35,100
+2026-03-20,LATAM,Email,API Usage,2839.7,143.79,56.23,2.83,13,47
+2026-03-20,North America,Partner Referral,API Usage,6756.8,212.28,218.81,1.65,26,66
+2026-03-21,North America,Organic Search,Analytics Suite,5316.86,193.31,123.71,2.25,27,89
+2026-03-21,APAC,Organic Search,SaaS Core,3698.11,151.46,79.14,2.5,14,51
+2026-03-21,North America,Partner Referral,SaaS Core,5409.09,181.05,158.98,2.18,21,58
+2026-03-21,North America,Organic Search,Support Tier,5859.77,278.37,90.29,3.55,32,91
+2026-03-22,Europe,Paid Social,SaaS Core,3740.24,171.77,228.21,2.66,20,57
+2026-03-22,APAC,Email,Enterprise Add-on,3048.47,91.54,46.57,2.75,15,48
+2026-03-22,North America,Enterprise Sales,Support Tier,6571.45,362.51,419.65,2.38,35,104
+2026-03-22,North America,Paid Social,Support Tier,4214.04,181.73,256.95,2.64,18,46
+2026-03-23,APAC,Paid Social,Enterprise Add-on,4511.9,103.68,196.1,1.98,24,88
+2026-03-23,LATAM,Organic Search,Analytics Suite,3908.26,161.94,70.18,2.56,15,40
+2026-03-23,Europe,Email,Enterprise Add-on,4491.21,202.52,51.37,2.13,19,60
+2026-03-23,North America,Paid Social,Analytics Suite,6023.58,317.45,215.39,2.5,23,74
+2026-03-24,North America,Organic Search,SaaS Core,6735.21,257.88,138.97,1.24,26,64
+2026-03-24,North America,Organic Search,SaaS Core,7274.32,371.77,117.04,2.03,31,79
+2026-03-24,North America,Email,Analytics Suite,5880.93,259.11,82.78,3.46,21,79
+2026-03-24,Europe,Organic Search,SaaS Core,6019.28,165.74,89.18,3.11,21,70
+2026-03-25,North America,Partner Referral,Analytics Suite,6254.1,165.32,158.7,3.38,28,69
+2026-03-25,Europe,Enterprise Sales,SaaS Core,8520.32,463.06,378.06,3.41,44,155
+2026-03-25,Europe,Partner Referral,API Usage,5259.9,290.11,182.2,3.02,24,75
+2026-03-25,Europe,Email,API Usage,4596.42,209.38,72.8,2.4,22,55
+2026-03-26,North America,Partner Referral,Enterprise Add-on,6562.85,383.62,193.29,2.08,28,94
+2026-03-26,APAC,Email,API Usage,3854.16,206.67,57.36,3.28,17,53
+2026-03-26,APAC,Organic Search,SaaS Core,4318.88,213.87,91.88,2.69,19,51
+2026-03-26,APAC,Partner Referral,Enterprise Add-on,4877.43,155.96,168.74,4.02,18,65
+2026-03-27,North America,Enterprise Sales,SaaS Core,12206.25,745.14,429.62,2.45,58,163
+2026-03-27,North America,Enterprise Sales,API Usage,8607.6,412.3,377.66,3.74,36,101
+2026-03-27,LATAM,Email,API Usage,2956.37,111.62,78.19,2.56,14,39
+2026-03-27,North America,Email,Support Tier,4999.05,173.21,61.55,3.38,19,66
+2026-03-28,North America,Enterprise Sales,API Usage,6889.82,308.83,386.71,3.58,28,95
+2026-03-28,Europe,Paid Social,Support Tier,4573.74,108.02,179.14,2.09,25,92
+2026-03-28,Europe,Paid Social,SaaS Core,3519.64,174.91,222.0,2.38,14,38
+2026-03-28,LATAM,Paid Social,Support Tier,2478.3,78.09,256.85,2.08,12,42
+2026-03-29,North America,Paid Social,Enterprise Add-on,3824.37,176.21,261.84,1.97,15,48
+2026-03-29,LATAM,Paid Social,Enterprise Add-on,2388.98,86.63,232.82,3.02,10,28
+2026-03-29,North America,Organic Search,Enterprise Add-on,4312.09,168.57,138.16,2.54,19,47
+2026-03-29,Europe,Organic Search,SaaS Core,4762.66,160.38,94.06,2.68,19,67
+2026-03-30,Europe,Partner Referral,SaaS Core,6933.24,278.9,185.97,2.96,25,68
+2026-03-30,North America,Paid Social,SaaS Core,5607.79,352.07,215.07,1.63,21,69
+2026-03-30,North America,Email,SaaS Core,4215.84,241.3,50.68,3.36,18,57
+2026-03-30,North America,Enterprise Sales,Enterprise Add-on,10071.44,462.27,395.09,2.46,39,94
+2026-03-31,LATAM,Organic Search,API Usage,3406.11,142.11,49.67,2.94,15,57
+2026-03-31,Europe,Organic Search,Analytics Suite,6336.63,324.98,123.32,2.99,24,85
+2026-03-31,LATAM,Organic Search,Enterprise Add-on,3612.28,196.62,80.88,3.4,13,40
+2026-03-31,APAC,Email,Enterprise Add-on,3469.71,114.06,44.37,2.59,18,60
+2026-04-01,Europe,Organic Search,Enterprise Add-on,5345.16,219.94,69.04,1.48,26,80
+2026-04-01,APAC,Paid Social,SaaS Core,4559.16,100.11,220.5,2.68,22,76
+2026-04-01,North America,Email,API Usage,5175.85,281.33,100.8,2.76,26,67
+2026-04-01,North America,Email,SaaS Core,4998.27,323.46,108.06,2.08,22,67
+2026-04-02,APAC,Organic Search,Analytics Suite,4677.04,200.56,58.46,2.73,23,66
+2026-04-02,APAC,Organic Search,Analytics Suite,4040.01,75.24,87.2,2.45,16,49
+2026-04-02,North America,Organic Search,Enterprise Add-on,7108.73,346.18,72.24,1.91,37,112
+2026-04-02,Europe,Organic Search,API Usage,4262.02,136.62,116.74,3.02,20,52
+2026-04-03,Europe,Organic Search,SaaS Core,5178.41,179.71,101.31,2.34,20,75
+2026-04-03,APAC,Enterprise Sales,API Usage,7052.22,344.8,396.0,2.43,32,77
+2026-04-03,Europe,Email,Analytics Suite,4474.55,200.46,63.6,2.4,20,48
+2026-04-03,North America,Paid Social,API Usage,6336.53,232.11,214.5,3.33,24,70
+2026-04-04,North America,Enterprise Sales,Analytics Suite,7340.02,255.83,445.51,2.63,25,82
+2026-04-04,Europe,Organic Search,API Usage,5096.24,221.1,107.03,2.69,21,56
+2026-04-04,Europe,Partner Referral,Support Tier,4685.56,175.69,179.74,2.41,25,79
+2026-04-04,APAC,Enterprise Sales,Enterprise Add-on,5525.9,164.66,351.33,2.9,29,99
+2026-04-05,Europe,Partner Referral,API Usage,4693.08,179.94,163.53,3.39,16,41
+2026-04-05,North America,Email,Analytics Suite,4746.82,217.1,107.83,3.01,19,72
+2026-04-05,North America,Paid Social,Enterprise Add-on,4541.83,181.86,254.17,3.03,17,49
+2026-04-05,APAC,Organic Search,Support Tier,3255.61,86.12,54.36,2.98,13,43
+2026-04-06,APAC,Organic Search,Enterprise Add-on,5070.7,268.14,88.1,1.89,25,64
+2026-04-06,North America,Paid Social,Enterprise Add-on,6328.58,75.14,198.57,2.17,28,95
+2026-04-06,North America,Email,SaaS Core,6083.93,225.65,99.64,2.54,23,82
+2026-04-06,Europe,Paid Social,SaaS Core,4232.81,148.9,230.37,2.25,15,38
+2026-04-07,North America,Partner Referral,API Usage,5717.77,249.47,148.11,2.06,28,72
+2026-04-07,APAC,Enterprise Sales,Enterprise Add-on,6848.35,329.94,410.75,1.62,28,78
+2026-04-07,North America,Organic Search,Enterprise Add-on,6759.33,367.67,37.64,1.91,34,82
+2026-04-07,North America,Paid Social,SaaS Core,4549.64,155.43,201.13,2.51,16,60
+2026-04-08,LATAM,Enterprise Sales,Enterprise Add-on,5313.16,257.44,410.8,2.61,26,84
+2026-04-08,North America,Enterprise Sales,API Usage,7064.91,311.94,428.6,2.21,27,88
+2026-04-08,North America,Paid Social,API Usage,5247.51,121.6,182.29,2.69,26,97
+2026-04-08,North America,Organic Search,SaaS Core,7970.86,501.41,86.61,2.41,32,114
+2026-04-09,North America,Enterprise Sales,Enterprise Add-on,11253.11,294.53,432.21,3.25,45,159
+2026-04-09,North America,Organic Search,Enterprise Add-on,5807.89,270.73,63.07,2.56,27,78
+2026-04-09,North America,Email,Analytics Suite,5161.46,238.92,67.04,3.03,19,55
+2026-04-09,North America,Organic Search,Enterprise Add-on,6872.99,309.5,96.45,2.76,25,70
+2026-04-10,North America,Organic Search,Enterprise Add-on,8355.36,305.47,132.72,1.88,30,87
+2026-04-10,Europe,Paid Social,Enterprise Add-on,4518.78,230.91,219.94,2.6,21,61
+2026-04-10,Europe,Paid Social,Analytics Suite,4528.3,112.46,221.22,1.97,17,44
+2026-04-10,North America,Paid Social,Enterprise Add-on,7100.74,293.09,243.81,2.59,29,84
+2026-04-11,North America,Paid Social,Enterprise Add-on,4615.64,165.23,195.82,2.24,19,57
+2026-04-11,Europe,Email,API Usage,3851.21,133.06,57.14,2.86,17,48
+2026-04-11,APAC,Paid Social,Analytics Suite,2798.95,130.76,214.97,1.91,11,29
+2026-04-11,APAC,Paid Social,SaaS Core,3352.78,180.55,221.94,2.66,17,50
+2026-04-12,North America,Paid Social,API Usage,3850.61,147.19,243.66,2.96,17,52
+2026-04-12,North America,Organic Search,API Usage,4840.61,244.87,107.19,3.15,24,82
+2026-04-12,North America,Enterprise Sales,SaaS Core,8252.62,351.13,393.53,2.23,39,132
+2026-04-12,North America,Organic Search,Analytics Suite,5533.83,178.08,98.01,2.66,29,78
+2026-04-13,Europe,Enterprise Sales,SaaS Core,7157.51,280.31,442.79,2.75,35,86
+2026-04-13,North America,Organic Search,Analytics Suite,6234.88,241.33,76.71,3.5,23,65
+2026-04-13,North America,Email,SaaS Core,5260.7,180.64,65.19,1.84,22,58
+2026-04-13,North America,Paid Social,Analytics Suite,6204.09,289.81,220.75,2.15,34,100
+2026-04-14,Europe,Email,SaaS Core,4906.21,218.72,60.61,4.19,18,68
+2026-04-14,North America,Paid Social,Enterprise Add-on,4042.28,99.05,189.13,2.5,14,37
+2026-04-14,APAC,Organic Search,Support Tier,4367.95,104.1,126.04,1.61,16,46
+2026-04-14,North America,Partner Referral,Enterprise Add-on,6626.41,309.26,147.96,2.33,24,82
+2026-04-15,LATAM,Enterprise Sales,API Usage,5060.2,167.15,432.57,1.13,18,56
+2026-04-15,North America,Partner Referral,Support Tier,6831.63,309.63,151.33,2.78,28,69
+2026-04-15,APAC,Paid Social,API Usage,4384.13,221.79,211.24,3.1,15,39
+2026-04-15,LATAM,Enterprise Sales,SaaS Core,4929.54,138.12,436.69,2.15,17,63
+2026-04-16,LATAM,Partner Referral,API Usage,3372.91,89.29,186.87,2.39,16,41
+2026-04-16,APAC,Enterprise Sales,SaaS Core,6355.03,383.96,414.59,3.16,23,76
+2026-04-16,APAC,Paid Social,Enterprise Add-on,4853.27,222.61,241.75,1.69,18,63
+2026-04-16,Europe,Enterprise Sales,API Usage,6802.44,254.33,403.65,1.92,26,72
+2026-04-17,APAC,Enterprise Sales,Analytics Suite,6511.53,206.59,409.82,2.52,23,79
+2026-04-17,North America,Email,Enterprise Add-on,5559.4,202.28,47.44,2.24,25,66
+2026-04-17,Europe,Paid Social,Enterprise Add-on,5793.52,167.45,244.89,2.49,26,73
+2026-04-17,Europe,Paid Social,API Usage,4674.97,241.78,209.74,1.95,19,54
+2026-04-18,APAC,Partner Referral,Analytics Suite,4195.32,140.36,197.67,2.77,16,61
+2026-04-18,Europe,Paid Social,Enterprise Add-on,4546.0,245.62,218.05,2.57,16,43
+2026-04-18,North America,Enterprise Sales,API Usage,7473.6,280.96,410.45,2.95,27,70
+2026-04-18,Europe,Paid Social,SaaS Core,3841.46,117.25,241.69,2.76,15,55
+2026-04-19,North America,Organic Search,SaaS Core,5389.05,201.07,95.53,2.76,19,50
+2026-04-19,North America,Partner Referral,Analytics Suite,5137.77,67.48,158.45,1.85,26,94
+2026-04-19,Europe,Organic Search,Support Tier,5017.46,204.07,94.34,2.92,18,60
+2026-04-19,North America,Organic Search,SaaS Core,5778.61,231.89,114.66,2.47,31,99
+2026-04-20,North America,Enterprise Sales,SaaS Core,9579.59,489.25,395.42,2.56,40,138
+2026-04-20,North America,Partner Referral,SaaS Core,5635.77,119.76,162.22,3.23,30,102
+2026-04-20,North America,Email,API Usage,4803.04,263.11,62.23,2.25,20,51
+2026-04-20,North America,Organic Search,SaaS Core,8773.09,447.66,114.02,3.39,39,148
+2026-04-21,North America,Organic Search,Enterprise Add-on,6789.09,378.64,92.8,3.44,36,134
+2026-04-21,Europe,Email,Support Tier,3989.57,165.25,101.78,3.06,16,58
+2026-04-21,North America,Organic Search,SaaS Core,8171.92,434.36,91.56,2.11,31,101
+2026-04-21,LATAM,Organic Search,Enterprise Add-on,3978.9,102.72,89.77,1.45,20,63
+2026-04-22,LATAM,Organic Search,Enterprise Add-on,4125.16,205.61,91.24,3.24,16,50
+2026-04-22,Europe,Paid Social,API Usage,4802.75,160.97,196.03,2.71,24,58
+2026-04-22,North America,Email,SaaS Core,5254.6,125.24,39.19,2.24,27,84
+2026-04-22,Europe,Partner Referral,Enterprise Add-on,5190.79,153.83,153.33,3.3,26,85
+2026-04-23,APAC,Enterprise Sales,SaaS Core,5480.42,230.51,434.99,2.18,22,73
+2026-04-23,Europe,Organic Search,Analytics Suite,5559.88,183.1,94.27,2.42,21,60
+2026-04-23,APAC,Paid Social,API Usage,4443.8,205.02,214.34,2.94,18,55
+2026-04-23,Europe,Paid Social,SaaS Core,6013.29,132.95,251.98,2.04,22,72
+2026-04-24,Europe,Organic Search,Enterprise Add-on,5688.07,105.81,129.13,2.59,23,69
+2026-04-24,North America,Organic Search,API Usage,4954.42,282.88,122.62,3.25,19,71
+2026-04-24,APAC,Paid Social,SaaS Core,4242.14,220.34,206.23,2.77,15,51
+2026-04-24,North America,Organic Search,SaaS Core,9331.62,284.22,84.1,3.34,42,101
+2026-04-25,Europe,Enterprise Sales,Enterprise Add-on,6796.7,285.24,449.9,3.27,35,85
+2026-04-25,APAC,Enterprise Sales,SaaS Core,4838.35,257.47,415.31,2.65,25,84
+2026-04-25,North America,Organic Search,SaaS Core,6074.79,283.15,89.11,1.36,25,74
+2026-04-25,Europe,Paid Social,Enterprise Add-on,3613.73,157.67,240.8,2.04,15,54
+2026-04-26,North America,Partner Referral,SaaS Core,4455.56,240.81,187.16,3.07,22,58
+2026-04-26,APAC,Partner Referral,Enterprise Add-on,3624.72,123.1,152.43,1.8,13,31
+2026-04-26,North America,Partner Referral,Analytics Suite,5413.42,229.22,169.83,2.47,19,56
+2026-04-26,LATAM,Paid Social,Enterprise Add-on,2098.81,87.74,245.38,2.84,10,34
+2026-04-27,North America,Partner Referral,SaaS Core,5665.99,220.97,139.47,3.46,28,105
+2026-04-27,LATAM,Organic Search,API Usage,3878.8,146.28,95.27,2.33,19,69
+2026-04-27,APAC,Paid Social,SaaS Core,4090.53,175.08,200.48,2.3,18,55
+2026-04-27,Europe,Organic Search,API Usage,5925.5,251.11,73.36,2.62,22,78
+2026-04-28,APAC,Paid Social,Enterprise Add-on,3664.92,111.66,212.61,2.84,15,37
+2026-04-28,APAC,Paid Social,API Usage,4695.03,238.6,235.5,2.57,25,80
+2026-04-28,LATAM,Organic Search,SaaS Core,3310.22,103.48,87.92,3.23,14,52
+2026-04-28,North America,Partner Referral,SaaS Core,7959.34,315.19,150.73,2.21,42,124
+2026-04-29,Europe,Paid Social,Enterprise Add-on,3882.2,150.44,226.13,2.72,17,64
+2026-04-29,North America,Organic Search,SaaS Core,6063.44,278.55,69.77,2.89,27,73
+2026-04-29,Europe,Organic Search,SaaS Core,5956.14,111.32,104.43,2.43,24,61
+2026-04-29,North America,Paid Social,Analytics Suite,7360.48,381.27,249.89,3.11,31,97
+2026-04-30,Europe,Paid Social,API Usage,5127.99,177.19,223.26,2.73,19,70
+2026-04-30,Europe,Paid Social,SaaS Core,5279.42,292.58,220.54,3.08,29,82
+2026-04-30,Europe,Organic Search,API Usage,5682.86,208.79,103.22,2.76,21,74
+2026-04-30,Europe,Partner Referral,API Usage,4674.95,193.84,120.37,2.86,26,69
+2026-05-01,APAC,Email,API Usage,3677.66,231.88,73.81,2.3,17,59
+2026-05-01,APAC,Paid Social,Analytics Suite,3680.14,143.34,293.24,2.3,13,41
+2026-05-01,Europe,Enterprise Sales,Analytics Suite,6415.93,356.9,407.3,3.32,25,66
+2026-05-01,Europe,Partner Referral,Enterprise Add-on,5628.91,238.83,162.38,3.0,28,95
+2026-05-02,LATAM,Email,Analytics Suite,2142.94,99.8,78.36,2.09,9,31
+2026-05-02,North America,Enterprise Sales,Support Tier,7969.82,340.87,446.2,2.75,31,97
+2026-05-02,North America,Email,SaaS Core,3769.8,193.49,83.45,1.34,13,35
+2026-05-02,North America,Email,SaaS Core,4659.07,160.55,30.0,2.33,19,49
+2026-05-03,Europe,Partner Referral,SaaS Core,4097.42,127.74,177.39,3.18,22,82
+2026-05-03,North America,Paid Social,Support Tier,5842.81,204.36,281.58,2.58,25,83
+2026-05-03,APAC,Organic Search,Enterprise Add-on,4208.27,181.36,108.69,2.71,21,74
+2026-05-03,Europe,Organic Search,Analytics Suite,5324.38,210.69,69.6,0.99,29,98
+2026-05-04,North America,Paid Social,API Usage,5566.53,277.29,231.2,2.43,23,82
+2026-05-04,APAC,Paid Social,Support Tier,4376.19,246.61,196.82,2.84,16,42
+2026-05-04,APAC,Paid Social,SaaS Core,3818.08,119.38,252.12,2.91,21,65
+2026-05-04,North America,Enterprise Sales,API Usage,8987.82,304.93,388.97,3.18,34,113
+2026-05-05,North America,Enterprise Sales,API Usage,9176.87,240.45,411.63,2.53,36,92
+2026-05-05,North America,Partner Referral,SaaS Core,6072.37,390.66,146.13,2.56,23,60
+2026-05-05,North America,Organic Search,Analytics Suite,6001.3,272.17,82.98,1.92,29,95
+2026-05-05,North America,Organic Search,SaaS Core,5828.11,275.54,127.7,2.54,26,94
+2026-05-06,LATAM,Partner Referral,Analytics Suite,2628.05,71.63,167.28,1.96,14,47
+2026-05-06,Europe,Partner Referral,Enterprise Add-on,4689.91,196.92,152.7,1.63,23,56
+2026-05-06,North America,Email,SaaS Core,5999.35,285.58,36.8,2.05,28,105
+2026-05-06,APAC,Partner Referral,SaaS Core,3791.92,148.72,123.82,3.48,18,47
+2026-05-07,North America,Enterprise Sales,SaaS Core,9161.33,201.3,34.47,2.5,19,52
+2026-05-07,North America,Enterprise Sales,SaaS Core,10218.48,281.24,227.46,2.77,21,79
+2026-05-07,North America,Enterprise Sales,Analytics Suite,9845.08,126.91,246.57,2.37,14,49
+2026-05-07,North America,Enterprise Sales,SaaS Core,14571.11,182.92,82.67,1.67,22,82
+2026-05-08,North America,Enterprise Sales,SaaS Core,10276.98,332.41,444.55,3.16,47,166
+2026-05-08,LATAM,Email,Analytics Suite,3344.34,199.55,46.21,1.46,12,40
+2026-05-08,APAC,Paid Social,Analytics Suite,3544.36,189.5,219.76,2.34,17,48
+2026-05-08,LATAM,Enterprise Sales,Enterprise Add-on,5121.73,207.48,386.25,2.62,23,66
+2026-05-09,North America,Organic Search,Support Tier,4605.91,195.3,116.8,2.78,17,63
+2026-05-09,APAC,Organic Search,Enterprise Add-on,5310.86,175.35,141.15,2.25,23,83
+2026-05-09,Europe,Organic Search,API Usage,3733.61,193.36,56.24,1.64,18,52
+2026-05-09,North America,Organic Search,SaaS Core,5012.67,189.58,87.38,2.21,23,67
+2026-05-10,Europe,Email,Analytics Suite,3193.69,125.0,89.83,2.24,14,39
+2026-05-10,Europe,Paid Social,Support Tier,3302.93,160.84,193.17,2.22,13,37
+2026-05-10,North America,Partner Referral,API Usage,6358.75,253.92,177.47,3.18,28,101
+2026-05-10,Europe,Enterprise Sales,Enterprise Add-on,8129.41,320.42,436.87,1.98,36,87
+2026-05-11,APAC,Organic Search,Analytics Suite,4739.94,199.63,96.72,2.82,23,69
+2026-05-11,North America,Organic Search,SaaS Core,5953.46,302.13,107.11,2.74,25,93
+2026-05-11,Europe,Partner Referral,Analytics Suite,3925.39,235.96,203.74,3.18,19,60
+2026-05-11,Europe,Organic Search,API Usage,5574.57,270.03,137.87,2.58,20,61
+2026-05-12,North America,Email,Support Tier,5388.52,273.93,60.64,3.09,21,60
+2026-05-12,LATAM,Organic Search,Enterprise Add-on,3628.3,144.41,83.29,2.56,16,40
+2026-05-12,APAC,Enterprise Sales,SaaS Core,6955.99,237.99,389.76,2.89,27,73
+2026-05-12,North America,Partner Referral,Analytics Suite,7059.09,347.26,186.49,1.82,39,99
+2026-05-13,LATAM,Organic Search,SaaS Core,4109.44,180.34,64.82,1.2,19,49
+2026-05-13,APAC,Organic Search,SaaS Core,4851.38,127.84,89.44,2.86,21,55
+2026-05-13,North America,Email,SaaS Core,4849.22,186.17,64.26,2.89,21,59
+2026-05-13,APAC,Organic Search,Analytics Suite,5465.21,224.56,83.93,2.91,21,51
+2026-05-14,North America,Paid Social,SaaS Core,6226.86,226.56,231.16,2.36,22,82
+2026-05-14,LATAM,Paid Social,SaaS Core,3822.11,222.83,281.42,3.47,17,44
+2026-05-14,Europe,Organic Search,SaaS Core,6333.87,299.45,92.32,2.4,29,85
+2026-05-14,Europe,Partner Referral,API Usage,4489.8,256.39,155.42,2.88,18,65
+2026-05-15,North America,Partner Referral,Analytics Suite,5555.2,249.42,187.34,2.98,26,66
+2026-05-15,APAC,Paid Social,SaaS Core,3993.19,171.29,230.27,3.6,20,62
+2026-05-15,North America,Partner Referral,SaaS Core,5871.28,186.1,196.67,2.48,21,75
+2026-05-15,North America,Organic Search,Enterprise Add-on,7820.71,329.5,98.62,2.29,29,92
+2026-05-16,North America,Organic Search,SaaS Core,6062.31,255.49,89.53,1.83,21,57
+2026-05-16,APAC,Enterprise Sales,Analytics Suite,6271.18,169.08,370.76,3.5,31,106
+2026-05-16,North America,Email,Enterprise Add-on,4796.84,173.0,30.0,2.88,26,87
+2026-05-16,LATAM,Organic Search,Support Tier,3300.76,126.89,54.61,2.9,14,41
+2026-05-17,Europe,Organic Search,SaaS Core,5395.97,251.17,103.35,4.36,19,47
+2026-05-17,North America,Paid Social,Analytics Suite,5357.13,252.19,195.03,2.83,27,65
+2026-05-17,North America,Partner Referral,SaaS Core,5539.89,197.25,192.62,1.93,29,103
+2026-05-17,North America,Organic Search,Support Tier,6882.89,324.58,95.67,2.54,37,105
+2026-05-18,Europe,Paid Social,Support Tier,5118.17,204.71,219.63,2.11,19,49
+2026-05-18,APAC,Partner Referral,Analytics Suite,4616.96,48.17,146.44,2.43,17,53
+2026-05-18,North America,Paid Social,Enterprise Add-on,5599.61,205.33,238.69,2.43,22,81
+2026-05-18,APAC,Organic Search,SaaS Core,5522.12,297.47,77.3,2.33,30,72
+2026-05-19,North America,Organic Search,API Usage,8287.69,194.76,73.32,1.88,32,79
+2026-05-19,APAC,Paid Social,Analytics Suite,4399.11,190.22,251.14,3.53,19,57
+2026-05-19,LATAM,Paid Social,SaaS Core,4025.49,239.27,232.8,2.81,20,67
+2026-05-19,APAC,Partner Referral,Enterprise Add-on,3631.96,122.15,159.83,2.53,17,52
+2026-05-20,Europe,Enterprise Sales,Enterprise Add-on,7749.46,325.66,424.11,3.07,33,121
+2026-05-20,APAC,Enterprise Sales,API Usage,6803.0,188.14,410.2,2.91,31,76
+2026-05-20,North America,Email,Analytics Suite,5153.54,308.69,70.43,2.8,18,52
+2026-05-20,North America,Paid Social,Analytics Suite,8111.39,333.24,207.03,3.03,35,101
+2026-05-21,North America,Paid Social,Analytics Suite,6219.15,264.39,270.55,2.72,28,81
+2026-05-21,Europe,Email,SaaS Core,4348.56,247.42,49.25,3.02,17,52
+2026-05-21,APAC,Organic Search,Enterprise Add-on,5114.92,252.04,129.23,3.06,20,70
+2026-05-21,Europe,Enterprise Sales,SaaS Core,5875.27,190.17,405.84,2.74,33,94
+2026-05-22,APAC,Partner Referral,API Usage,4367.56,152.34,182.76,2.53,18,62
+2026-05-22,North America,Organic Search,Enterprise Add-on,8091.3,383.89,111.15,3.49,39,102
+2026-05-22,APAC,Paid Social,Enterprise Add-on,4097.03,143.95,250.23,2.39,19,61
+2026-05-22,North America,Organic Search,SaaS Core,6472.96,121.11,76.51,2.87,25,73
+2026-05-23,North America,Organic Search,SaaS Core,6809.3,282.0,118.66,2.88,28,88
+2026-05-23,APAC,Paid Social,Analytics Suite,4207.95,108.22,265.62,2.31,19,48
+2026-05-23,LATAM,Organic Search,SaaS Core,3452.88,206.41,89.31,2.21,17,63
+2026-05-23,Europe,Partner Referral,SaaS Core,4217.76,185.35,165.76,2.46,18,66
+2026-05-24,North America,Email,API Usage,4480.2,143.56,50.48,2.38,21,75
+2026-05-24,Europe,Partner Referral,Enterprise Add-on,4029.49,138.27,157.38,1.85,14,51
+2026-05-24,North America,Organic Search,Enterprise Add-on,5143.9,109.14,132.65,2.29,22,57
+2026-05-24,APAC,Organic Search,Enterprise Add-on,3614.78,108.1,72.91,2.8,13,40
+2026-05-25,APAC,Organic Search,API Usage,4731.27,251.61,74.27,3.35,21,60
+2026-05-25,North America,Organic Search,SaaS Core,6312.02,420.06,130.44,2.95,23,84
+2026-05-25,North America,Email,Analytics Suite,4594.63,229.69,75.74,1.22,25,67
+2026-05-25,North America,Paid Social,Support Tier,6472.17,265.28,271.65,3.0,30,81
+2026-05-26,LATAM,Organic Search,Analytics Suite,4130.99,153.87,85.09,2.34,22,74
+2026-05-26,Europe,Partner Referral,Enterprise Add-on,6693.36,210.7,167.78,2.9,36,91
+2026-05-26,APAC,Paid Social,Analytics Suite,4095.14,264.78,210.47,2.64,15,51
+2026-05-26,Europe,Organic Search,Enterprise Add-on,6068.94,242.29,98.15,2.54,23,64
+2026-05-27,Europe,Organic Search,Enterprise Add-on,6088.32,397.4,55.97,2.59,24,80
+2026-05-27,North America,Enterprise Sales,Enterprise Add-on,9436.93,541.01,425.07,2.64,40,145
+2026-05-27,LATAM,Partner Referral,SaaS Core,4145.76,94.74,172.12,3.39,17,55
+2026-05-27,North America,Organic Search,SaaS Core,7953.48,275.78,93.73,2.64,32,86
+2026-05-28,Europe,Email,Enterprise Add-on,4805.92,166.48,53.41,3.25,18,44
+2026-05-28,Europe,Partner Referral,SaaS Core,5367.01,220.7,145.32,3.17,22,54
+2026-05-28,Europe,Partner Referral,Enterprise Add-on,5297.09,218.96,181.01,3.02,20,50
+2026-05-28,LATAM,Organic Search,Enterprise Add-on,3342.64,250.56,69.24,1.67,16,51
+2026-05-29,North America,Organic Search,Support Tier,6548.61,197.44,106.26,3.26,23,66
+2026-05-29,Europe,Partner Referral,SaaS Core,5121.77,228.01,210.64,2.4,28,77
+2026-05-29,North America,Paid Social,Analytics Suite,5450.39,265.88,257.68,3.04,24,65
+2026-05-29,Europe,Enterprise Sales,Enterprise Add-on,8318.09,349.22,376.89,2.12,30,112
+2026-05-30,North America,Partner Referral,SaaS Core,6407.55,276.88,153.19,2.0,32,82
+2026-05-30,North America,Organic Search,SaaS Core,5244.69,160.0,104.27,3.74,27,76
+2026-05-30,North America,Partner Referral,SaaS Core,5776.58,249.38,163.45,2.12,26,80
+2026-05-30,North America,Email,SaaS Core,4055.18,193.13,31.21,3.28,18,43
+2026-05-31,Europe,Enterprise Sales,SaaS Core,6173.25,281.52,418.48,2.72,22,81
+2026-05-31,Europe,Paid Social,Enterprise Add-on,3803.51,183.6,224.78,2.42,14,36
+2026-05-31,Europe,Partner Referral,Enterprise Add-on,4849.24,279.02,207.12,2.63,21,70
+2026-05-31,North America,Paid Social,SaaS Core,4716.47,246.7,219.43,1.93,16,52
+2026-06-01,North America,Partner Referral,SaaS Core,7758.75,331.95,190.7,2.64,31,110
+2026-06-01,North America,Partner Referral,SaaS Core,6685.35,194.61,137.12,2.05,24,79
+2026-06-01,Europe,Partner Referral,Enterprise Add-on,5121.22,181.29,142.38,2.43,25,87
+2026-06-01,North America,Organic Search,SaaS Core,6167.85,244.15,110.88,3.16,26,78
+2026-06-02,North America,Organic Search,Enterprise Add-on,7538.61,337.55,118.84,2.79,41,126
+2026-06-02,North America,Organic Search,SaaS Core,8119.62,298.3,73.94,1.83,45,152
+2026-06-02,Europe,Paid Social,SaaS Core,5312.37,168.44,225.53,3.12,21,67
+2026-06-02,North America,Paid Social,Support Tier,8125.4,235.07,194.61,2.65,42,131
+2026-06-03,Europe,Enterprise Sales,SaaS Core,9340.7,222.65,406.01,2.35,39,105
+2026-06-03,Europe,Paid Social,SaaS Core,4948.76,195.06,243.41,3.06,19,52
+2026-06-03,APAC,Partner Referral,SaaS Core,4698.72,121.39,155.43,2.56,26,75
+2026-06-03,Europe,Email,Support Tier,4922.6,152.57,56.52,2.01,21,51
+2026-06-04,Europe,Organic Search,Analytics Suite,5303.92,199.78,70.14,3.67,21,63
+2026-06-04,North America,Enterprise Sales,Analytics Suite,11257.58,307.39,395.74,2.64,41,99
+2026-06-04,APAC,Enterprise Sales,Support Tier,7273.33,335.86,448.68,2.61,34,108
+2026-06-04,Europe,Paid Social,SaaS Core,5314.34,266.47,226.6,2.43,19,64
+2026-06-05,Europe,Organic Search,Support Tier,6428.93,231.16,72.95,3.3,24,76
+2026-06-05,Europe,Partner Referral,SaaS Core,6789.44,252.52,158.08,2.36,27,91
+2026-06-05,North America,Email,Analytics Suite,5895.68,282.47,30.0,1.8,26,62
+2026-06-05,Europe,Enterprise Sales,Enterprise Add-on,7843.53,267.83,387.69,2.28,30,74
+2026-06-06,APAC,Email,Enterprise Add-on,3938.83,131.52,91.93,3.38,15,51
+2026-06-06,APAC,Email,Support Tier,3716.46,205.01,58.87,3.11,17,60
+2026-06-06,LATAM,Paid Social,SaaS Core,2758.26,142.67,266.6,2.51,10,34
+2026-06-06,Europe,Enterprise Sales,Support Tier,6465.79,314.35,407.9,3.41,23,77
+2026-06-07,Europe,Paid Social,Enterprise Add-on,4295.37,224.14,224.21,3.06,18,61
+2026-06-07,APAC,Email,Analytics Suite,3471.69,70.3,76.1,2.5,13,45
+2026-06-07,North America,Organic Search,Support Tier,4963.8,282.4,36.2,2.56,21,72
+2026-06-07,APAC,Paid Social,SaaS Core,2972.9,137.68,229.51,2.83,11,38
+2026-06-08,Europe,Partner Referral,Support Tier,4998.86,265.53,163.92,2.19,18,45
+2026-06-08,North America,Organic Search,Enterprise Add-on,6482.62,299.88,127.69,2.65,36,90
+2026-06-08,North America,Partner Referral,Analytics Suite,6398.74,272.19,186.22,2.82,34,99
+2026-06-08,APAC,Paid Social,SaaS Core,4890.98,190.61,200.06,1.72,23,72
+2026-06-09,North America,Email,Enterprise Add-on,5679.7,261.49,89.33,2.55,20,69
+2026-06-09,North America,Email,Analytics Suite,5942.08,229.19,56.23,2.48,27,77
+2026-06-09,North America,Paid Social,Enterprise Add-on,5442.83,280.56,205.1,3.22,20,56
+2026-06-09,North America,Partner Referral,SaaS Core,6563.36,161.12,169.34,1.64,28,98
+2026-06-10,North America,Paid Social,SaaS Core,6889.86,248.33,220.54,2.44,33,91
+2026-06-10,APAC,Enterprise Sales,API Usage,7528.02,485.51,443.85,2.39,27,96
+2026-06-10,North America,Enterprise Sales,SaaS Core,9018.81,316.68,417.49,3.18,37,98
+2026-06-10,APAC,Partner Referral,Analytics Suite,5030.98,198.09,169.52,2.63,23,67
+2026-06-11,APAC,Organic Search,Support Tier,6652.01,214.8,114.81,3.64,36,107
+2026-06-11,North America,Organic Search,SaaS Core,7372.12,336.86,119.04,3.01,38,107
+2026-06-11,North America,Enterprise Sales,SaaS Core,9068.06,307.42,427.24,2.42,46,111
+2026-06-11,Europe,Enterprise Sales,Analytics Suite,7839.44,313.25,441.23,2.78,36,98
+2026-06-12,North America,Paid Social,SaaS Core,6511.58,334.29,238.39,2.46,26,75
+2026-06-12,North America,Organic Search,Analytics Suite,7258.53,249.07,98.69,3.12,34,97
+2026-06-12,LATAM,Paid Social,Analytics Suite,3551.88,179.99,252.26,1.92,19,66
+2026-06-12,LATAM,Partner Referral,Analytics Suite,3177.71,162.2,163.0,2.2,15,37
+2026-06-13,APAC,Organic Search,Enterprise Add-on,3745.33,200.77,95.73,2.9,17,50
+2026-06-13,North America,Paid Social,Analytics Suite,5132.86,223.52,262.87,3.32,18,44
+2026-06-13,Europe,Email,Analytics Suite,3741.3,290.53,97.68,1.44,17,63
+2026-06-13,APAC,Organic Search,SaaS Core,3954.04,211.94,94.82,3.41,21,74
+2026-06-14,North America,Partner Referral,Enterprise Add-on,5556.81,253.24,155.02,2.57,23,87
+2026-06-14,Europe,Organic Search,API Usage,4895.39,158.44,127.19,1.61,17,62
+2026-06-14,North America,Partner Referral,Analytics Suite,6306.93,258.16,182.61,1.0,24,68
+2026-06-14,North America,Partner Referral,Enterprise Add-on,5611.53,323.73,171.94,1.81,21,71
+2026-06-15,Europe,Email,SaaS Core,4951.99,301.11,54.92,2.64,18,51
+2026-06-15,North America,Organic Search,SaaS Core,6925.46,403.49,102.3,2.61,28,102
+2026-06-15,North America,Paid Social,SaaS Core,6918.59,350.34,224.52,3.0,24,71
+2026-06-15,APAC,Partner Referral,SaaS Core,5192.31,146.36,150.38,2.35,28,82
+2026-06-16,LATAM,Organic Search,Support Tier,4557.41,215.83,97.84,2.04,17,63
+2026-06-16,Europe,Organic Search,SaaS Core,6532.99,185.17,100.84,2.42,24,86
+2026-06-16,APAC,Organic Search,API Usage,5642.92,144.67,86.74,2.67,20,75
+2026-06-16,LATAM,Email,SaaS Core,3200.1,142.82,81.88,2.78,14,35
+2026-06-17,North America,Enterprise Sales,SaaS Core,10292.81,491.54,438.35,2.22,39,107
+2026-06-17,Europe,Enterprise Sales,Enterprise Add-on,9131.16,474.25,431.34,3.15,45,127
+2026-06-17,North America,Partner Referral,SaaS Core,6460.01,306.65,158.92,2.31,26,78
+2026-06-17,North America,Paid Social,API Usage,5972.32,285.76,241.63,2.17,27,83
+2026-06-18,APAC,Paid Social,Support Tier,4691.61,146.23,226.72,2.35,19,53
+2026-06-18,Europe,Paid Social,API Usage,5506.18,224.9,197.81,3.24,22,77
+2026-06-18,Europe,Enterprise Sales,SaaS Core,7253.98,184.41,424.8,2.58,33,90
+2026-06-18,North America,Organic Search,API Usage,7380.52,147.34,98.21,2.27,36,122
+2026-06-19,North America,Email,SaaS Core,5801.59,290.93,119.06,3.16,27,97
+2026-06-19,LATAM,Partner Referral,Support Tier,2831.23,95.46,197.06,3.83,11,36
+2026-06-19,North America,Paid Social,Enterprise Add-on,6314.93,325.83,240.65,2.77,25,72
+2026-06-19,North America,Enterprise Sales,SaaS Core,9818.32,532.07,415.48,3.33,38,101
+2026-06-20,North America,Organic Search,SaaS Core,5937.88,208.94,98.6,3.22,31,80
+2026-06-20,Europe,Email,SaaS Core,4526.15,219.49,39.92,2.32,17,59
+2026-06-20,Europe,Email,SaaS Core,3271.36,113.61,30.0,2.66,13,40
+2026-06-20,Europe,Email,Support Tier,3457.87,75.02,42.8,1.94,19,47
+2026-06-21,North America,Paid Social,API Usage,3571.68,154.86,223.95,2.54,16,60
+2026-06-21,North America,Organic Search,Support Tier,5704.08,210.03,48.68,2.31,25,83
+2026-06-21,APAC,Organic Search,SaaS Core,4082.05,151.68,83.02,2.43,19,68
+2026-06-21,Europe,Organic Search,Analytics Suite,4589.51,292.48,89.55,2.24,24,72
+2026-06-22,Europe,Organic Search,SaaS Core,6874.19,173.34,90.26,2.49,34,127
+2026-06-22,Europe,Organic Search,Enterprise Add-on,6689.28,309.12,80.44,2.94,37,99
+2026-06-22,APAC,Email,SaaS Core,4208.89,130.72,54.49,2.58,22,59
+2026-06-22,North America,Organic Search,SaaS Core,7141.05,371.27,132.93,1.62,34,124
+2026-06-23,North America,Organic Search,Enterprise Add-on,8445.26,382.42,109.57,2.24,31,113
+2026-06-23,Europe,Partner Referral,SaaS Core,5702.01,263.28,152.67,1.81,24,74
+2026-06-23,North America,Enterprise Sales,Enterprise Add-on,9041.14,285.76,408.5,2.78,40,103
+2026-06-23,APAC,Partner Referral,Analytics Suite,3944.09,132.44,164.38,2.93,16,45
+2026-06-24,Europe,Enterprise Sales,SaaS Core,7690.66,401.45,393.1,2.79,32,111
+2026-06-24,APAC,Email,Support Tier,4568.85,280.89,45.08,2.22,23,82
+2026-06-24,APAC,Enterprise Sales,Enterprise Add-on,9137.01,432.03,432.23,2.79,45,130
+2026-06-24,Europe,Paid Social,API Usage,5314.06,170.73,215.76,2.39,26,65
+2026-06-25,LATAM,Enterprise Sales,Analytics Suite,5055.69,231.19,385.92,2.02,21,70
+2026-06-25,Europe,Paid Social,Analytics Suite,4505.35,309.53,224.05,3.06,20,69
+2026-06-25,APAC,Paid Social,Analytics Suite,4942.41,213.15,227.6,3.1,22,66
+2026-06-25,North America,Paid Social,API Usage,5108.91,296.73,181.6,3.17,21,68
+2026-06-26,Europe,Organic Search,Analytics Suite,6487.26,219.64,94.1,2.32,23,87
+2026-06-26,Europe,Partner Referral,SaaS Core,6316.73,262.38,184.1,3.3,29,80
+2026-06-26,North America,Organic Search,SaaS Core,7925.65,386.89,104.93,2.38,33,106
+2026-06-26,North America,Organic Search,Analytics Suite,7314.98,339.2,144.06,3.01,31,101
+2026-06-27,LATAM,Organic Search,SaaS Core,3619.4,121.5,122.52,2.37,14,44
+2026-06-27,Europe,Partner Referral,SaaS Core,4757.77,157.46,196.88,2.53,18,65
+2026-06-27,North America,Paid Social,SaaS Core,4803.91,253.99,286.6,1.32,18,58
+2026-06-27,North America,Enterprise Sales,Enterprise Add-on,10078.98,555.42,426.68,2.48,50,156
+2026-06-28,North America,Partner Referral,SaaS Core,5523.73,323.88,168.59,2.7,24,62
+2026-06-28,North America,Organic Search,Analytics Suite,6702.22,414.49,116.42,2.42,25,85
+2026-06-28,LATAM,Partner Referral,API Usage,2240.77,97.43,152.7,3.62,10,26
+2026-06-28,Europe,Paid Social,API Usage,4978.1,192.04,227.37,2.01,17,41
+2026-06-29,North America,Organic Search,SaaS Core,8917.9,507.08,80.75,2.34,41,126
+2026-06-29,Europe,Enterprise Sales,Enterprise Add-on,8212.83,409.36,418.76,2.15,35,112
+2026-06-29,North America,Email,Enterprise Add-on,6349.62,198.06,47.66,2.34,27,103
+2026-06-29,North America,Organic Search,Enterprise Add-on,8067.52,247.11,79.89,3.22,35,119
+2026-06-30,APAC,Enterprise Sales,Analytics Suite,6606.6,313.23,419.1,3.46,24,86
+2026-06-30,Europe,Organic Search,SaaS Core,6515.02,260.93,91.97,2.26,33,95
+2026-06-30,LATAM,Enterprise Sales,Support Tier,5055.04,210.84,367.59,2.25,21,65
+2026-06-30,Europe,Enterprise Sales,SaaS Core,7574.66,407.5,377.98,2.01,31,117
+2026-07-01,Europe,Enterprise Sales,API Usage,2616.86,470.56,384.76,3.37,34,101
+2026-07-01,Europe,Enterprise Sales,Analytics Suite,2254.93,456.05,390.57,3.27,33,116
+2026-07-01,Europe,Organic Search,SaaS Core,1070.31,79.33,104.12,2.59,13,41
+2026-07-01,Europe,Enterprise Sales,Analytics Suite,1829.37,292.62,414.82,1.88,24,65
+2026-07-02,LATAM,Enterprise Sales,SaaS Core,5180.4,257.16,433.44,1.93,24,77
+2026-07-02,APAC,Enterprise Sales,API Usage,7847.06,197.81,426.56,2.74,29,78
+2026-07-02,APAC,Organic Search,Analytics Suite,4695.2,163.37,118.58,2.95,16,38
+2026-07-02,North America,Paid Social,SaaS Core,6881.5,225.4,238.38,1.51,33,90
+2026-07-03,APAC,Paid Social,SaaS Core,5101.15,215.47,229.61,2.47,21,56
+2026-07-03,Europe,Organic Search,Analytics Suite,6056.01,362.79,119.19,3.54,29,85
+2026-07-03,Europe,Organic Search,SaaS Core,6888.61,442.58,115.23,2.53,27,98
+2026-07-03,Europe,Paid Social,API Usage,5128.41,169.46,233.27,3.47,27,79
+2026-07-04,LATAM,Partner Referral,API Usage,3135.57,149.86,192.96,3.01,12,43
+2026-07-04,LATAM,Organic Search,Analytics Suite,2997.69,144.33,43.39,2.05,13,41
+2026-07-04,North America,Partner Referral,SaaS Core,6547.8,302.93,158.61,2.49,27,65
+2026-07-04,APAC,Enterprise Sales,Analytics Suite,5295.28,245.64,403.27,2.58,29,77
+2026-07-05,APAC,Partner Referral,Support Tier,4298.71,194.91,190.36,2.13,17,63
+2026-07-05,North America,Paid Social,SaaS Core,5318.12,322.08,259.57,2.12,23,75
+2026-07-05,North America,Paid Social,SaaS Core,4666.13,252.56,193.1,3.48,19,70
+2026-07-05,North America,Enterprise Sales,SaaS Core,7652.4,232.16,441.05,2.11,36,102
+2026-07-06,APAC,Email,Enterprise Add-on,4962.36,251.85,36.23,3.24,25,85
+2026-07-06,Europe,Paid Social,Analytics Suite,5481.16,284.01,199.89,2.41,24,84
+2026-07-06,LATAM,Paid Social,Enterprise Add-on,3208.8,145.89,219.85,2.64,11,41
+2026-07-06,Europe,Enterprise Sales,Enterprise Add-on,8560.87,466.1,403.0,2.96,42,102
+2026-07-07,LATAM,Enterprise Sales,SaaS Core,5560.54,245.05,375.71,2.32,22,82
+2026-07-07,North America,Organic Search,SaaS Core,10872.57,480.62,109.3,2.96,59,174
+2026-07-07,APAC,Paid Social,SaaS Core,4856.54,210.45,239.95,1.52,19,68
+2026-07-07,North America,Paid Social,API Usage,6316.15,125.06,248.19,2.89,31,98
+2026-07-08,Europe,Email,Analytics Suite,5698.89,234.31,52.46,1.29,25,80
+2026-07-08,APAC,Paid Social,Enterprise Add-on,3625.87,125.63,224.13,2.53,16,46
+2026-07-08,LATAM,Paid Social,API Usage,3718.32,107.64,224.33,3.12,19,68
+2026-07-08,APAC,Email,SaaS Core,5295.32,305.93,99.14,2.99,24,66
+2026-07-09,North America,Paid Social,SaaS Core,6548.17,311.34,162.65,1.94,30,93
+2026-07-09,North America,Organic Search,SaaS Core,5995.15,249.83,73.95,2.01,25,80
+2026-07-09,North America,Organic Search,Support Tier,7259.07,259.78,95.12,2.27,25,86
+2026-07-09,North America,Organic Search,Analytics Suite,9007.86,407.68,71.12,2.75,39,119
+2026-07-10,Europe,Organic Search,Analytics Suite,6459.77,341.76,89.32,1.53,23,77
+2026-07-10,APAC,Paid Social,SaaS Core,4218.25,138.79,222.23,2.64,18,55
+2026-07-10,APAC,Partner Referral,SaaS Core,4674.39,196.08,150.53,2.82,24,80
+2026-07-10,APAC,Enterprise Sales,Analytics Suite,6757.82,348.36,411.42,2.49,33,110
+2026-07-11,APAC,Organic Search,Enterprise Add-on,4589.24,95.02,108.82,2.94,20,68
+2026-07-11,APAC,Enterprise Sales,Support Tier,6874.88,284.39,404.8,2.77,32,114
+2026-07-11,North America,Organic Search,API Usage,7016.01,261.54,85.03,2.35,25,79
+2026-07-11,North America,Email,Enterprise Add-on,5161.12,209.17,58.35,1.59,20,53
+2026-07-12,Europe,Organic Search,Analytics Suite,4191.72,152.92,94.84,2.72,17,57
+2026-07-12,APAC,Enterprise Sales,Support Tier,4933.72,214.69,371.71,2.13,21,53
+2026-07-12,North America,Paid Social,Enterprise Add-on,5765.84,364.17,235.15,2.33,26,70
+2026-07-12,Europe,Enterprise Sales,Analytics Suite,5616.24,215.87,400.08,2.91,23,81
+2026-07-13,Europe,Paid Social,Support Tier,5240.16,236.9,252.75,3.43,27,81
+2026-07-13,North America,Partner Referral,SaaS Core,7514.95,480.52,178.0,2.63,38,118
+2026-07-13,North America,Organic Search,API Usage,6588.21,236.85,120.74,2.95,31,117
+2026-07-13,APAC,Email,SaaS Core,3729.43,231.08,39.76,1.86,19,52
+2026-07-14,Europe,Paid Social,Analytics Suite,5333.97,224.34,216.83,2.79,21,51
+2026-07-14,North America,Partner Referral,API Usage,7702.61,474.49,137.67,2.62,42,107
+2026-07-14,APAC,Partner Referral,Analytics Suite,5805.48,291.74,149.49,3.33,29,80
+2026-07-14,North America,Email,Enterprise Add-on,6496.2,294.79,89.55,2.35,23,79
+2026-07-15,APAC,Organic Search,Analytics Suite,5488.75,226.56,127.72,2.52,19,66
+2026-07-15,North America,Organic Search,SaaS Core,6975.69,245.09,69.74,3.23,30,96
+2026-07-15,Europe,Organic Search,SaaS Core,5384.65,230.64,84.92,2.6,23,63
+2026-07-15,North America,Organic Search,SaaS Core,7199.61,373.45,93.32,2.04,27,85
+2026-07-16,North America,Enterprise Sales,Analytics Suite,10854.89,454.34,422.88,4.05,59,143
+2026-07-16,APAC,Email,Enterprise Add-on,4464.3,171.95,30.0,2.06,20,67
+2026-07-16,North America,Email,SaaS Core,4481.41,175.86,30.0,2.61,23,75
+2026-07-16,North America,Paid Social,API Usage,6045.61,319.92,235.77,2.84,27,66
+2026-07-17,North America,Enterprise Sales,Enterprise Add-on,11884.67,659.32,367.12,2.8,41,145
+2026-07-17,APAC,Partner Referral,Enterprise Add-on,5199.16,180.21,155.17,2.55,20,69
+2026-07-17,APAC,Email,Enterprise Add-on,3537.82,122.57,65.57,2.55,12,34
+2026-07-17,LATAM,Organic Search,SaaS Core,5510.81,254.45,104.14,2.52,21,69
+2026-07-18,North America,Paid Social,Analytics Suite,5426.31,319.08,221.88,2.04,22,71
+2026-07-18,North America,Partner Referral,Enterprise Add-on,6190.49,338.04,156.95,3.83,24,62
+2026-07-18,North America,Paid Social,SaaS Core,5715.2,161.34,243.58,2.53,23,61
+2026-07-18,Europe,Paid Social,Support Tier,4198.37,164.14,231.27,2.98,18,60
+2026-07-19,LATAM,Email,API Usage,2484.5,78.92,47.77,2.47,12,44
+2026-07-19,APAC,Email,Analytics Suite,4405.41,172.06,62.83,2.45,19,61
+2026-07-19,Europe,Email,API Usage,4476.51,267.02,70.43,2.4,21,67
+2026-07-19,North America,Partner Referral,Support Tier,6518.04,171.76,202.8,1.8,28,93
+2026-07-20,LATAM,Organic Search,SaaS Core,4586.4,110.96,112.3,2.56,23,69
+2026-07-20,Europe,Paid Social,Analytics Suite,4758.79,156.5,251.72,2.43,20,50
+2026-07-20,North America,Enterprise Sales,Analytics Suite,12019.0,542.78,396.57,3.29,58,171
+2026-07-20,North America,Enterprise Sales,SaaS Core,9294.28,453.82,398.47,1.99,44,161
+2026-07-21,North America,Paid Social,SaaS Core,6971.37,326.34,219.82,2.33,30,106
+2026-07-21,North America,Enterprise Sales,SaaS Core,8280.58,454.87,406.84,2.16,42,155
+2026-07-21,North America,Paid Social,Analytics Suite,5033.32,113.78,202.82,3.44,18,47
+2026-07-21,Europe,Partner Referral,API Usage,6135.52,337.89,192.85,2.17,27,84
+2026-07-22,Europe,Paid Social,API Usage,4900.52,189.0,244.43,2.96,22,71
+2026-07-22,North America,Paid Social,SaaS Core,5082.17,254.34,218.28,3.18,28,75
+2026-07-22,Europe,Organic Search,SaaS Core,6676.01,183.21,109.12,2.57,24,64
+2026-07-22,LATAM,Organic Search,Enterprise Add-on,5416.88,227.8,99.9,1.89,22,77
+2026-07-23,APAC,Partner Referral,Enterprise Add-on,6075.58,270.96,180.84,1.9,27,90
+2026-07-23,Europe,Paid Social,Support Tier,5278.53,288.81,195.43,3.12,25,83
+2026-07-23,North America,Organic Search,API Usage,7764.25,190.71,91.8,1.96,30,83
+2026-07-23,APAC,Partner Referral,Support Tier,5753.49,243.59,163.72,2.87,20,62
+2026-07-24,North America,Enterprise Sales,API Usage,11872.85,356.93,423.72,2.71,54,131
+2026-07-24,North America,Organic Search,Support Tier,7434.26,353.58,81.17,2.86,38,98
+2026-07-24,LATAM,Paid Social,Enterprise Add-on,3758.73,190.0,170.0,2.91,20,63
+2026-07-24,Europe,Organic Search,SaaS Core,6504.74,365.3,71.2,2.14,36,102
+2026-07-25,APAC,Enterprise Sales,SaaS Core,6403.09,231.25,408.66,2.11,24,90
+2026-07-25,Europe,Organic Search,Enterprise Add-on,5009.87,261.51,96.41,3.04,17,52
+2026-07-25,Europe,Organic Search,SaaS Core,5018.06,285.88,132.04,2.3,17,43
+2026-07-25,North America,Organic Search,SaaS Core,7384.0,176.66,107.82,1.14,28,68
+2026-07-26,North America,Enterprise Sales,Support Tier,9746.12,474.98,411.79,3.01,49,167
+2026-07-26,North America,Organic Search,SaaS Core,6686.89,351.35,94.29,2.08,23,61
+2026-07-26,North America,Partner Referral,Support Tier,7232.11,283.17,189.29,2.91,33,88
+2026-07-26,APAC,Organic Search,API Usage,4254.38,122.02,82.02,3.42,20,60
+2026-07-27,North America,Enterprise Sales,Analytics Suite,12561.6,657.88,406.91,2.66,49,136
+2026-07-27,Europe,Paid Social,Analytics Suite,5844.71,168.36,201.04,3.2,32,104
+2026-07-27,APAC,Paid Social,SaaS Core,6742.17,269.94,256.22,2.73,25,77
+2026-07-27,APAC,Organic Search,Analytics Suite,4699.45,195.3,103.63,3.52,16,41
+2026-07-28,Europe,Partner Referral,SaaS Core,5441.84,271.39,149.43,2.07,21,73
+2026-07-28,Europe,Email,Support Tier,5215.1,183.09,59.48,2.65,20,60
+2026-07-28,LATAM,Organic Search,SaaS Core,4532.18,156.22,106.21,3.02,20,65
+2026-07-28,Europe,Organic Search,SaaS Core,7820.62,336.98,89.48,2.55,42,101
+2026-07-29,APAC,Email,Analytics Suite,3989.16,211.71,50.24,3.28,15,49
+2026-07-29,LATAM,Enterprise Sales,Analytics Suite,6456.65,433.64,395.61,2.41,26,73
+2026-07-29,APAC,Organic Search,Enterprise Add-on,6321.15,160.67,102.46,3.79,23,71
+2026-07-29,North America,Organic Search,Analytics Suite,8489.47,386.01,87.12,3.82,44,124
+2026-07-30,Europe,Enterprise Sales,SaaS Core,7468.21,224.41,400.02,2.81,35,133
+2026-07-30,North America,Enterprise Sales,Analytics Suite,12324.29,655.74,380.61,2.95,56,152
+2026-07-30,Europe,Enterprise Sales,SaaS Core,9766.96,309.38,411.71,3.31,38,140
+2026-07-30,LATAM,Email,SaaS Core,3660.36,126.57,58.01,2.0,14,52
+2026-07-31,Europe,Paid Social,SaaS Core,5640.63,200.34,217.92,1.93,20,60
+2026-07-31,Europe,Paid Social,SaaS Core,5655.45,232.79,229.37,3.34,27,76
+2026-07-31,North America,Paid Social,SaaS Core,6744.91,307.27,241.46,2.8,29,85
+2026-07-31,LATAM,Paid Social,Enterprise Add-on,4071.7,192.68,240.43,2.53,22,83
+2026-08-01,North America,Organic Search,SaaS Core,6380.8,267.59,107.16,2.66,31,101
+2026-08-01,North America,Organic Search,SaaS Core,5688.54,155.7,89.71,1.34,26,82
+2026-08-01,North America,Paid Social,Enterprise Add-on,4814.1,240.73,212.53,2.55,20,49
+2026-08-01,North America,Enterprise Sales,SaaS Core,7739.34,320.54,387.03,2.24,33,118
+2026-08-02,Europe,Organic Search,Analytics Suite,5281.02,289.29,81.95,3.15,24,60
+2026-08-02,Europe,Paid Social,Support Tier,4458.49,152.55,225.43,3.2,18,44
+2026-08-02,North America,Enterprise Sales,Enterprise Add-on,8771.24,213.8,392.7,2.97,32,89
+2026-08-02,North America,Enterprise Sales,Support Tier,9073.2,377.68,412.11,2.87,44,135
+2026-08-03,North America,Partner Referral,SaaS Core,6839.82,384.78,143.76,1.83,31,113
+2026-08-03,North America,Partner Referral,SaaS Core,8761.48,383.49,128.46,2.97,34,119
+2026-08-03,North America,Enterprise Sales,Analytics Suite,10192.64,405.7,428.03,3.0,38,102
+2026-08-03,Europe,Organic Search,API Usage,6001.68,194.61,84.56,3.33,22,64
+2026-08-04,North America,Paid Social,API Usage,7250.39,444.71,206.59,3.82,36,126
+2026-08-04,North America,Enterprise Sales,SaaS Core,8154.11,250.12,385.94,1.72,34,107
+2026-08-04,North America,Organic Search,API Usage,7091.39,241.25,104.31,2.44,25,66
+2026-08-04,North America,Organic Search,Enterprise Add-on,8815.58,425.53,125.25,2.24,40,118
+2026-08-05,North America,Organic Search,SaaS Core,6176.71,133.32,86.13,2.74,27,88
+2026-08-05,North America,Paid Social,SaaS Core,7797.12,436.8,220.26,2.66,27,102
+2026-08-05,APAC,Paid Social,Support Tier,5754.15,281.18,248.58,2.52,30,100
+2026-08-05,North America,Organic Search,SaaS Core,7509.55,389.68,55.17,3.22,29,70
+2026-08-06,Europe,Partner Referral,API Usage,6226.83,299.76,208.27,2.04,23,78
+2026-08-06,Europe,Email,Analytics Suite,5701.97,229.38,115.77,2.08,29,80
+2026-08-06,North America,Organic Search,Analytics Suite,7422.96,224.96,35.46,2.09,29,105
+2026-08-06,Europe,Email,Analytics Suite,5546.15,224.39,59.85,2.45,24,70
+2026-08-07,APAC,Organic Search,API Usage,5117.78,160.05,79.18,1.97,19,51
+2026-08-07,APAC,Email,SaaS Core,4133.15,195.7,56.18,2.62,15,46
+2026-08-07,North America,Email,SaaS Core,5593.06,284.54,52.8,2.56,20,55
+2026-08-07,North America,Organic Search,Analytics Suite,8221.61,478.87,112.86,2.22,44,120
+2026-08-08,North America,Partner Referral,SaaS Core,6917.5,318.82,162.52,3.13,26,83
+2026-08-08,Europe,Email,SaaS Core,3979.37,207.61,41.96,2.62,14,49
+2026-08-08,Europe,Email,SaaS Core,3431.26,132.9,58.21,3.23,14,50
+2026-08-08,North America,Email,SaaS Core,4365.91,160.4,73.33,2.54,18,53
+2026-08-09,North America,Enterprise Sales,SaaS Core,9030.83,426.35,383.96,2.64,49,122
+2026-08-09,LATAM,Organic Search,SaaS Core,4362.83,164.69,58.78,2.34,16,49
+2026-08-09,North America,Partner Referral,Support Tier,6352.07,285.6,208.84,2.65,34,102
+2026-08-09,Europe,Enterprise Sales,SaaS Core,6621.25,200.8,395.87,3.04,31,83
+2026-08-10,APAC,Enterprise Sales,Support Tier,8231.97,265.91,406.98,2.42,29,106
+2026-08-10,North America,Paid Social,Support Tier,6683.25,327.41,216.25,2.94,23,87
+2026-08-10,North America,Enterprise Sales,SaaS Core,10126.71,524.09,422.06,2.2,35,87
+2026-08-10,North America,Organic Search,Analytics Suite,6974.23,217.3,134.0,3.07,30,105
+2026-08-11,LATAM,Enterprise Sales,Analytics Suite,6917.96,341.59,422.76,2.33,35,116
+2026-08-11,North America,Organic Search,Analytics Suite,5431.51,196.29,61.6,3.12,23,64
+2026-08-11,North America,Enterprise Sales,SaaS Core,11686.7,492.96,379.55,2.68,61,201
+2026-08-11,North America,Partner Referral,SaaS Core,7052.33,406.12,156.22,3.49,26,67
+2026-08-12,North America,Paid Social,SaaS Core,6552.02,333.38,219.1,2.02,27,67
+2026-08-12,Europe,Paid Social,Analytics Suite,6743.42,342.26,187.12,1.84,30,114
+2026-08-12,North America,Paid Social,Support Tier,6292.4,396.4,243.03,2.31,33,109
+2026-08-12,Europe,Email,Analytics Suite,4616.98,158.17,38.1,1.89,21,58
+2026-08-13,Europe,Enterprise Sales,Analytics Suite,8470.64,263.91,442.85,1.89,31,94
+2026-08-13,APAC,Paid Social,Support Tier,5140.96,175.08,265.05,2.99,20,75
+2026-08-13,North America,Organic Search,Analytics Suite,7505.18,294.21,89.54,2.65,40,121
+2026-08-13,APAC,Organic Search,SaaS Core,4523.88,72.83,104.66,2.39,23,84
+2026-08-14,Europe,Paid Social,API Usage,4988.68,198.14,197.9,2.44,22,80
+2026-08-14,North America,Email,Enterprise Add-on,7247.98,261.0,75.72,2.32,38,110
+2026-08-14,APAC,Enterprise Sales,SaaS Core,7621.91,385.83,399.04,3.56,27,91
+2026-08-14,APAC,Organic Search,Enterprise Add-on,5939.08,272.46,71.08,2.25,24,80
+2026-08-15,Europe,Partner Referral,API Usage,5899.71,2477.88,158.63,1.92,31,108
+2026-08-15,Europe,Paid Social,API Usage,2857.88,1200.31,214.75,3.09,11,32
+2026-08-15,Europe,Partner Referral,API Usage,5947.36,2497.89,157.85,2.53,27,67
+2026-08-15,Europe,Organic Search,API Usage,5092.73,2138.95,115.89,3.77,25,66
+2026-08-16,LATAM,Enterprise Sales,SaaS Core,4541.87,166.13,392.72,2.36,19,62
+2026-08-16,North America,Email,SaaS Core,5776.76,101.21,100.17,3.12,32,112
+2026-08-16,APAC,Organic Search,Analytics Suite,4164.63,124.95,65.85,3.25,18,62
+2026-08-16,North America,Enterprise Sales,API Usage,8038.0,271.95,445.54,2.36,29,93
+2026-08-17,APAC,Email,SaaS Core,4447.29,190.41,39.64,2.24,16,40
+2026-08-17,Europe,Organic Search,SaaS Core,6441.18,203.55,94.98,3.06,30,73
+2026-08-17,North America,Organic Search,SaaS Core,8230.85,299.21,84.22,2.97,33,115
+2026-08-17,North America,Enterprise Sales,SaaS Core,13479.2,384.45,402.44,1.87,66,209
+2026-08-18,North America,Paid Social,Enterprise Add-on,7237.67,317.61,242.63,2.03,30,105
+2026-08-18,North America,Organic Search,Analytics Suite,5632.79,262.95,128.0,1.25,27,71
+2026-08-18,North America,Paid Social,Analytics Suite,7229.12,335.62,251.19,2.98,30,89
+2026-08-18,North America,Partner Referral,Enterprise Add-on,7575.12,319.19,156.09,2.51,38,140
+2026-08-19,North America,Organic Search,Enterprise Add-on,8035.02,201.26,99.05,2.56,28,74
+2026-08-19,North America,Paid Social,SaaS Core,7167.84,252.17,207.79,1.72,26,65
+2026-08-19,APAC,Partner Referral,SaaS Core,5322.71,199.71,143.19,2.05,25,83
+2026-08-19,APAC,Paid Social,Support Tier,4890.66,183.71,199.78,2.39,18,58
+2026-08-20,APAC,Partner Referral,API Usage,5753.41,246.39,155.37,2.28,30,112
+2026-08-20,North America,Paid Social,Support Tier,6496.28,374.71,230.49,2.71,25,92
+2026-08-20,APAC,Email,Support Tier,3933.41,200.34,30.0,2.97,19,66
+2026-08-20,Europe,Enterprise Sales,Analytics Suite,11924.14,371.29,408.98,3.9,61,148
+2026-08-21,North America,Organic Search,Support Tier,7299.64,361.06,128.35,2.64,29,89
+2026-08-21,North America,Email,Enterprise Add-on,6381.95,312.99,86.68,3.26,28,102
+2026-08-21,Europe,Paid Social,SaaS Core,4587.97,152.01,212.13,2.19,19,57
+2026-08-21,North America,Organic Search,SaaS Core,8125.03,417.12,64.27,1.73,34,127
+2026-08-22,Europe,Organic Search,SaaS Core,4647.26,186.99,105.12,2.46,25,83
+2026-08-22,LATAM,Enterprise Sales,SaaS Core,4572.35,121.12,359.02,1.77,25,64
+2026-08-22,North America,Organic Search,SaaS Core,7347.12,345.37,119.42,2.66,30,93
+2026-08-22,North America,Organic Search,Analytics Suite,6885.57,305.63,90.3,2.22,28,94
+2026-08-23,LATAM,Organic Search,API Usage,3860.76,152.48,135.29,1.58,21,52
+2026-08-23,Europe,Paid Social,Analytics Suite,3574.26,148.65,187.01,3.6,16,46
+2026-08-23,North America,Paid Social,SaaS Core,6957.39,237.18,245.2,2.35,28,95
+2026-08-23,APAC,Paid Social,Analytics Suite,3419.45,166.57,222.79,1.75,14,37
+2026-08-24,APAC,Organic Search,SaaS Core,6763.1,280.82,87.72,3.14,25,72
+2026-08-24,Europe,Organic Search,SaaS Core,7311.33,320.46,64.86,2.25,32,108
+2026-08-24,Europe,Enterprise Sales,SaaS Core,9336.89,428.83,423.11,3.25,39,136
+2026-08-24,North America,Paid Social,SaaS Core,6253.74,183.23,239.88,2.25,26,81
+2026-08-25,North America,Enterprise Sales,SaaS Core,11003.24,353.9,449.27,2.35,51,191
+2026-08-25,Europe,Organic Search,API Usage,6118.67,108.24,117.18,2.84,33,122
+2026-08-25,North America,Organic Search,Analytics Suite,8073.46,389.24,81.93,2.98,45,138
+2026-08-25,Europe,Organic Search,Analytics Suite,6296.5,180.49,72.92,3.07,23,60
+2026-08-26,APAC,Paid Social,SaaS Core,3708.44,161.16,194.89,2.6,18,63
+2026-08-26,North America,Paid Social,API Usage,7982.85,367.86,257.41,2.94,32,88
+2026-08-26,Europe,Partner Referral,Analytics Suite,6081.52,295.72,147.88,3.06,25,89
+2026-08-26,North America,Paid Social,SaaS Core,6588.62,189.46,257.57,2.76,29,93
+2026-08-27,APAC,Paid Social,Analytics Suite,4621.35,190.78,236.55,2.57,17,50
+2026-08-27,North America,Enterprise Sales,Enterprise Add-on,11304.41,682.48,417.26,1.86,44,140
+2026-08-27,Europe,Organic Search,Enterprise Add-on,5791.09,352.43,88.25,2.98,32,101
+2026-08-27,Europe,Paid Social,SaaS Core,4085.09,215.94,239.53,2.67,15,55
+2026-08-28,North America,Paid Social,Enterprise Add-on,7378.66,337.3,224.66,2.42,31,84
+2026-08-28,Europe,Paid Social,SaaS Core,6038.34,186.85,216.88,3.35,28,104
+2026-08-28,APAC,Organic Search,SaaS Core,5570.46,277.99,110.31,1.86,21,51
+2026-08-28,Europe,Partner Referral,SaaS Core,5281.58,212.65,161.83,3.55,21,73
+2026-08-29,APAC,Email,Support Tier,3691.26,177.79,44.44,2.64,17,63
+2026-08-29,LATAM,Organic Search,SaaS Core,2972.22,104.14,108.2,2.82,10,30
+2026-08-29,North America,Enterprise Sales,SaaS Core,7681.53,308.01,408.59,2.43,31,78
+2026-08-29,Europe,Partner Referral,SaaS Core,4535.61,198.69,175.76,1.73,18,63
+2026-08-30,North America,Organic Search,API Usage,7247.86,324.05,85.02,2.57,39,140
+2026-08-30,APAC,Partner Referral,Enterprise Add-on,4189.11,198.69,138.4,2.83,20,57
+2026-08-30,Europe,Enterprise Sales,Support Tier,6721.47,239.48,448.17,3.02,29,91
+2026-08-30,North America,Email,SaaS Core,6414.59,174.63,96.03,2.54,26,92
+2026-08-31,North America,Email,SaaS Core,6650.76,398.2,81.44,1.44,28,75
+2026-08-31,APAC,Organic Search,Enterprise Add-on,5970.71,414.26,86.47,1.8,23,75
+2026-08-31,North America,Paid Social,SaaS Core,6724.84,315.54,218.39,3.78,32,96
+2026-08-31,Europe,Enterprise Sales,API Usage,8132.12,223.11,440.41,2.05,32,85
+2026-09-01,North America,Organic Search,API Usage,5911.57,198.01,87.22,3.43,22,78
+2026-09-01,LATAM,Paid Social,Enterprise Add-on,4376.06,208.3,211.08,2.14,17,49
+2026-09-01,North America,Email,Support Tier,6733.65,382.15,103.19,2.55,25,93
+2026-09-01,North America,Organic Search,Enterprise Add-on,7925.98,227.14,93.95,2.99,29,93
+2026-09-02,APAC,Paid Social,SaaS Core,4913.27,199.64,263.91,2.2,26,81
+2026-09-02,LATAM,Partner Referral,Enterprise Add-on,4631.38,204.5,134.24,3.53,18,54
+2026-09-02,North America,Paid Social,SaaS Core,5703.18,293.77,236.4,2.69,20,59
+2026-09-02,Europe,Paid Social,API Usage,5287.84,202.1,270.56,2.9,22,78
+2026-09-03,APAC,Email,SaaS Core,3887.98,96.41,62.65,2.5,19,64
+2026-09-03,APAC,Paid Social,SaaS Core,6101.01,297.93,219.19,3.01,21,73
+2026-09-03,North America,Organic Search,Enterprise Add-on,9003.97,489.57,69.31,3.52,45,135
+2026-09-03,Europe,Organic Search,SaaS Core,4771.81,196.08,118.81,2.58,22,61
+2026-09-04,APAC,Email,SaaS Core,3680.5,170.99,45.06,3.6,19,48
+2026-09-04,APAC,Organic Search,Analytics Suite,5660.68,208.2,92.91,2.31,24,84
+2026-09-04,APAC,Paid Social,SaaS Core,4715.98,154.2,197.84,3.07,21,63
+2026-09-04,Europe,Organic Search,Enterprise Add-on,5491.19,292.63,129.25,2.92,23,72
+2026-09-05,North America,Paid Social,SaaS Core,7132.77,329.98,250.41,2.06,25,76
+2026-09-05,LATAM,Email,SaaS Core,2990.42,141.73,61.31,2.77,13,39
+2026-09-05,APAC,Paid Social,SaaS Core,4307.41,252.08,199.61,2.65,18,60
+2026-09-05,APAC,Email,API Usage,3363.55,102.24,95.79,2.18,12,39
+2026-09-06,North America,Organic Search,Support Tier,7203.16,258.79,86.95,2.85,27,102
+2026-09-06,North America,Paid Social,SaaS Core,5483.74,239.84,200.69,2.73,27,70
+2026-09-06,APAC,Partner Referral,Support Tier,4264.2,152.63,126.23,2.61,24,77
+2026-09-06,North America,Paid Social,Analytics Suite,6190.13,313.31,210.79,2.61,25,62
+2026-09-07,LATAM,Organic Search,Analytics Suite,3607.14,144.06,63.0,2.6,13,46
+2026-09-07,North America,Partner Referral,Analytics Suite,9228.55,286.84,151.3,2.45,38,124
+2026-09-07,APAC,Paid Social,Analytics Suite,5138.61,219.54,241.38,2.73,25,75
+2026-09-07,APAC,Paid Social,API Usage,5822.09,255.44,216.74,2.3,22,78
+2026-09-08,North America,Email,Enterprise Add-on,5571.93,291.31,69.83,4.11,22,67
+2026-09-08,North America,Organic Search,Enterprise Add-on,7233.58,335.09,79.09,1.87,30,82
+2026-09-08,Europe,Paid Social,SaaS Core,4915.44,231.38,226.43,2.33,18,55
+2026-09-08,Europe,Organic Search,SaaS Core,6800.88,309.6,137.26,2.37,26,65
+2026-09-09,North America,Paid Social,Analytics Suite,7174.1,286.46,217.33,3.77,28,102
+2026-09-09,Europe,Organic Search,SaaS Core,6223.83,212.37,103.46,1.92,25,86
+2026-09-09,LATAM,Enterprise Sales,SaaS Core,5316.16,240.17,375.56,2.88,21,73
+2026-09-09,Europe,Organic Search,SaaS Core,5567.98,213.45,128.44,2.79,23,83
+2026-09-10,North America,Enterprise Sales,SaaS Core,10922.55,661.78,399.5,2.83,47,165
+2026-09-10,North America,Organic Search,Analytics Suite,7712.76,437.81,118.11,3.33,30,90
+2026-09-10,North America,Paid Social,Analytics Suite,6518.9,319.17,222.29,3.32,26,67
+2026-09-10,North America,Paid Social,Enterprise Add-on,8488.07,391.84,238.45,2.4,36,105
+2026-09-11,North America,Enterprise Sales,SaaS Core,10888.14,446.77,424.76,2.76,56,208
+2026-09-11,Europe,Paid Social,Enterprise Add-on,6665.51,187.49,215.05,1.62,26,97
+2026-09-11,North America,Paid Social,SaaS Core,6660.39,263.9,249.02,2.7,27,94
+2026-09-11,LATAM,Partner Referral,Analytics Suite,4415.61,190.38,148.3,2.21,20,54
+2026-09-12,North America,Enterprise Sales,Enterprise Add-on,8872.91,395.06,427.11,2.55,40,107
+2026-09-12,North America,Organic Search,Enterprise Add-on,5255.84,247.89,86.42,1.72,25,91
+2026-09-12,APAC,Email,Enterprise Add-on,4361.87,227.4,69.69,2.87,15,39
+2026-09-12,APAC,Paid Social,Support Tier,4030.28,138.59,214.84,1.72,15,48
+2026-09-13,North America,Organic Search,Analytics Suite,7277.21,250.96,96.1,2.73,30,88
+2026-09-13,North America,Paid Social,Enterprise Add-on,5258.2,304.76,201.36,1.98,23,65
+2026-09-13,North America,Organic Search,Enterprise Add-on,6525.63,329.42,100.45,2.18,25,84
+2026-09-13,Europe,Organic Search,SaaS Core,4803.05,181.08,95.97,3.29,20,75
+2026-09-14,Europe,Partner Referral,Support Tier,7229.54,295.11,153.12,2.97,25,87
+2026-09-14,North America,Organic Search,SaaS Core,8536.46,348.89,93.79,3.28,46,142
+2026-09-14,North America,Partner Referral,SaaS Core,8115.69,343.68,167.95,3.51,44,133
+2026-09-14,Europe,Email,Support Tier,6103.66,288.09,48.44,2.22,25,92
+2026-09-15,LATAM,Enterprise Sales,Analytics Suite,6994.44,488.81,407.17,3.47,35,112
+2026-09-15,Europe,Enterprise Sales,SaaS Core,9768.28,430.66,387.88,1.84,40,124
+2026-09-15,Europe,Enterprise Sales,SaaS Core,7352.16,362.38,461.61,3.06,28,94
+2026-09-15,North America,Email,SaaS Core,5918.19,138.77,85.3,2.38,30,82
+2026-09-16,North America,Paid Social,Analytics Suite,6278.21,230.2,231.01,2.14,27,67
+2026-09-16,North America,Organic Search,SaaS Core,8979.01,498.49,120.79,2.99,35,126
+2026-09-16,APAC,Paid Social,Support Tier,5180.85,240.52,181.46,3.17,19,62
+2026-09-16,APAC,Paid Social,Support Tier,4200.18,42.0,168.73,3.15,18,47
+2026-09-17,LATAM,Organic Search,Enterprise Add-on,4460.18,220.4,86.22,2.77,22,62
+2026-09-17,LATAM,Enterprise Sales,Analytics Suite,4997.26,315.33,379.67,2.72,20,76
+2026-09-17,LATAM,Organic Search,SaaS Core,4536.85,90.94,89.79,2.94,20,66
+2026-09-17,LATAM,Email,SaaS Core,2857.66,167.78,66.52,2.82,11,36
+2026-09-18,North America,Organic Search,Analytics Suite,8795.01,101.22,115.25,2.95,36,90
+2026-09-18,North America,Organic Search,SaaS Core,8640.83,452.07,69.96,2.76,41,154
+2026-09-18,North America,Organic Search,SaaS Core,10204.46,427.62,103.79,3.11,39,142
+2026-09-18,Europe,Organic Search,SaaS Core,7367.02,118.98,95.32,1.76,31,98
+2026-09-19,North America,Organic Search,SaaS Core,6353.15,298.01,102.65,2.58,32,91
+2026-09-19,APAC,Organic Search,Enterprise Add-on,5225.05,285.6,83.57,1.89,22,74
+2026-09-19,Europe,Organic Search,Analytics Suite,4477.9,206.0,125.43,2.8,16,57
+2026-09-19,Europe,Organic Search,API Usage,4769.66,231.01,92.72,3.55,19,67
+2026-09-20,North America,Paid Social,Analytics Suite,6082.24,227.91,264.03,2.39,29,109
+2026-09-20,North America,Paid Social,API Usage,4280.44,92.14,207.61,2.72,17,56
+2026-09-20,North America,Paid Social,Enterprise Add-on,5814.43,288.46,241.34,3.07,28,80
+2026-09-20,APAC,Paid Social,API Usage,3611.67,221.21,223.69,1.51,15,46
+2026-09-21,Europe,Organic Search,Enterprise Add-on,6772.23,368.58,87.79,2.36,28,99
+2026-09-21,APAC,Organic Search,SaaS Core,5078.3,102.24,108.91,2.85,25,69
+2026-09-21,North America,Organic Search,Support Tier,8715.76,220.82,88.42,1.06,40,109
+2026-09-21,North America,Partner Referral,SaaS Core,7839.48,256.31,106.44,2.11,28,96
+2026-09-22,North America,Email,SaaS Core,7655.34,187.38,30.0,3.26,37,112
+2026-09-22,APAC,Email,SaaS Core,4620.97,196.33,89.99,3.2,17,60
+2026-09-22,APAC,Paid Social,Enterprise Add-on,4620.08,214.04,252.07,2.86,18,47
+2026-09-22,North America,Paid Social,SaaS Core,6994.45,183.72,266.52,3.14,29,83
+2026-09-23,LATAM,Paid Social,Enterprise Add-on,3334.46,168.55,224.61,2.77,17,47
+2026-09-23,North America,Partner Referral,API Usage,8231.38,400.15,136.56,2.96,41,138
+2026-09-23,APAC,Partner Referral,SaaS Core,5951.44,214.07,155.77,2.48,30,104
+2026-09-23,North America,Partner Referral,Enterprise Add-on,10233.23,410.38,165.25,2.71,42,128
+2026-09-24,North America,Email,SaaS Core,6034.61,124.02,39.85,2.3,21,64
+2026-09-24,APAC,Paid Social,API Usage,4947.12,189.7,261.27,3.34,18,47
+2026-09-24,North America,Partner Referral,SaaS Core,7286.29,306.62,214.27,3.49,40,135
+2026-09-24,North America,Partner Referral,SaaS Core,8051.59,353.11,175.52,3.41,38,144
+2026-09-25,Europe,Paid Social,Enterprise Add-on,6122.2,282.65,224.76,2.43,31,108
+2026-09-25,North America,Email,Analytics Suite,6501.6,290.53,33.51,2.13,23,62
+2026-09-25,APAC,Organic Search,API Usage,6676.56,261.0,129.02,3.35,32,105
+2026-09-25,APAC,Email,Analytics Suite,4277.93,193.14,63.68,2.95,21,59
+2026-09-26,APAC,Partner Referral,API Usage,5065.3,268.57,158.64,2.83,20,49
+2026-09-26,North America,Organic Search,Enterprise Add-on,7204.18,295.01,105.59,2.3,30,80
+2026-09-26,Europe,Enterprise Sales,SaaS Core,7313.02,332.7,397.11,2.88,36,92
+2026-09-26,North America,Organic Search,SaaS Core,6490.54,259.31,98.23,2.05,26,70
+2026-09-27,North America,Partner Referral,SaaS Core,8303.83,289.68,133.27,3.0,44,155
+2026-09-27,North America,Partner Referral,SaaS Core,5739.47,274.07,188.92,3.41,32,90
+2026-09-27,LATAM,Enterprise Sales,Enterprise Add-on,5212.85,187.1,407.7,3.55,28,97
+2026-09-27,APAC,Partner Referral,SaaS Core,4099.15,189.58,190.49,3.04,19,71
+2026-09-28,APAC,Organic Search,Enterprise Add-on,7208.76,305.01,90.58,1.89,25,80
+2026-09-28,Europe,Organic Search,Enterprise Add-on,7477.61,289.06,92.0,2.76,31,95
+2026-09-28,Europe,Paid Social,Analytics Suite,5371.87,206.23,198.33,3.83,20,69
+2026-09-28,Europe,Organic Search,Analytics Suite,7165.43,260.9,111.71,2.17,33,84
+2026-09-29,Europe,Paid Social,SaaS Core,6057.85,144.76,205.73,7.8,23,69
+2026-09-29,Europe,Paid Social,SaaS Core,6313.46,291.76,84.3,8.75,22,68
+2026-09-29,North America,Paid Social,SaaS Core,7950.56,354.17,225.02,8.98,36,128
+2026-09-29,North America,Paid Social,SaaS Core,7618.63,391.19,227.67,9.09,26,92
+2026-09-30,LATAM,Partner Referral,SaaS Core,4489.47,162.31,127.47,2.25,18,65
+2026-09-30,Europe,Organic Search,SaaS Core,6716.91,422.15,89.92,2.11,26,88
+2026-09-30,LATAM,Email,Analytics Suite,3838.38,145.18,79.5,3.32,18,57
+2026-09-30,North America,Paid Social,Analytics Suite,7482.55,242.24,216.68,1.99,30,107
+2026-10-01,Europe,Paid Social,SaaS Core,5925.89,184.11,220.06,2.54,25,91
+2026-10-01,North America,Paid Social,Enterprise Add-on,6705.48,153.74,228.57,2.61,24,74
+2026-10-01,North America,Paid Social,API Usage,8810.92,518.6,222.23,3.22,32,121
+2026-10-01,North America,Organic Search,SaaS Core,7280.0,415.56,72.33,2.99,33,120
+2026-10-02,North America,Paid Social,API Usage,7677.18,373.17,224.2,2.9,27,84
+2026-10-02,LATAM,Organic Search,SaaS Core,4455.65,143.22,116.87,2.43,16,40
+2026-10-02,North America,Paid Social,Enterprise Add-on,8879.52,549.85,201.87,3.32,36,98
+2026-10-02,Europe,Enterprise Sales,Enterprise Add-on,8067.96,307.64,401.76,4.86,43,150
+2026-10-03,Europe,Paid Social,SaaS Core,4347.47,169.73,194.6,3.03,22,56
+2026-10-03,North America,Partner Referral,Support Tier,5654.07,326.86,185.71,2.7,30,92
+2026-10-03,Europe,Organic Search,Enterprise Add-on,5715.28,281.47,92.97,1.94,30,97
+2026-10-03,North America,Email,Support Tier,4444.4,294.27,43.3,2.3,15,54
+2026-10-04,LATAM,Partner Referral,SaaS Core,3351.45,149.93,167.03,2.53,16,57
+2026-10-04,APAC,Email,API Usage,2782.53,104.71,35.52,2.36,11,38
+2026-10-04,APAC,Partner Referral,Support Tier,4687.6,165.33,142.26,2.64,19,56
+2026-10-04,Europe,Organic Search,Enterprise Add-on,5160.26,111.89,62.88,3.63,21,55
+2026-10-05,North America,Paid Social,SaaS Core,5966.5,232.31,201.53,3.34,29,97
+2026-10-05,LATAM,Organic Search,Analytics Suite,5279.7,288.22,124.86,2.56,22,58
+2026-10-05,North America,Partner Referral,Enterprise Add-on,6651.54,323.18,148.87,1.99,27,86
+2026-10-05,North America,Enterprise Sales,Support Tier,12395.44,523.38,420.26,3.39,51,192
+2026-10-06,North America,Organic Search,Enterprise Add-on,7681.94,238.57,76.6,2.62,38,120
+2026-10-06,APAC,Email,SaaS Core,5614.41,249.82,78.71,1.7,22,73
+2026-10-06,Europe,Organic Search,SaaS Core,7424.89,394.57,72.43,3.04,39,131
+2026-10-06,APAC,Enterprise Sales,Analytics Suite,6995.13,326.94,410.86,3.21,29,103
+2026-10-07,APAC,Enterprise Sales,Support Tier,7092.52,310.89,411.16,1.32,31,93
+2026-10-07,North America,Organic Search,SaaS Core,9052.13,300.83,146.21,2.2,44,136
+2026-10-07,LATAM,Enterprise Sales,Analytics Suite,6058.23,312.24,423.87,2.59,23,61
+2026-10-07,Europe,Partner Referral,Support Tier,6288.9,62.89,151.96,3.05,32,104
+2026-10-08,Europe,Organic Search,SaaS Core,7880.94,364.19,110.07,2.37,28,79
+2026-10-08,North America,Paid Social,SaaS Core,6656.76,467.79,272.04,2.19,24,75
+2026-10-08,LATAM,Organic Search,Analytics Suite,4721.46,119.96,59.15,3.05,21,73
+2026-10-08,North America,Enterprise Sales,Analytics Suite,12655.11,497.91,391.47,2.39,59,143
+2026-10-09,North America,Organic Search,SaaS Core,9283.64,389.11,89.79,2.95,48,153
+2026-10-09,Europe,Email,API Usage,5258.1,194.08,52.82,2.04,19,50
+2026-10-09,North America,Email,Enterprise Add-on,6403.72,341.96,54.68,1.91,26,73
+2026-10-09,North America,Organic Search,Support Tier,6621.7,312.52,66.31,3.07,36,88
+2026-10-10,Europe,Paid Social,API Usage,4187.76,182.9,255.89,2.79,18,47
+2026-10-10,North America,Enterprise Sales,API Usage,9563.84,485.56,378.7,3.16,50,189
+2026-10-10,LATAM,Enterprise Sales,Enterprise Add-on,5009.04,211.3,405.6,2.36,21,80
+2026-10-10,North America,Paid Social,SaaS Core,6020.23,463.43,248.01,2.21,26,89
+2026-10-11,APAC,Organic Search,Enterprise Add-on,5479.74,239.27,94.34,3.4,29,94
+2026-10-11,Europe,Organic Search,SaaS Core,4726.53,208.67,73.45,1.81,18,63
+2026-10-11,Europe,Email,Analytics Suite,4233.51,98.15,32.33,3.34,20,73
+2026-10-11,Europe,Paid Social,SaaS Core,4935.47,177.79,219.94,3.38,21,66
+2026-10-12,Europe,Partner Referral,Enterprise Add-on,5894.02,321.94,148.35,3.12,24,59
+2026-10-12,LATAM,Paid Social,SaaS Core,4803.52,131.18,229.52,2.27,17,58
+2026-10-12,North America,Email,SaaS Core,7411.34,135.38,31.17,2.2,32,121
+2026-10-12,North America,Organic Search,SaaS Core,8768.63,371.4,112.89,2.53,31,86
+2026-10-13,Europe,Organic Search,Analytics Suite,8364.15,477.41,97.54,1.94,38,116
+2026-10-13,APAC,Email,API Usage,3843.64,163.22,66.18,2.12,14,41
+2026-10-13,North America,Email,SaaS Core,6662.44,255.19,93.7,3.0,32,94
+2026-10-13,Europe,Paid Social,API Usage,6226.85,134.23,215.37,3.01,24,82
+2026-10-14,APAC,Paid Social,API Usage,4632.99,217.63,209.03,2.07,24,70
+2026-10-14,APAC,Paid Social,SaaS Core,5419.09,267.02,212.95,3.02,19,71
+2026-10-14,LATAM,Paid Social,Analytics Suite,3528.61,79.04,220.76,2.9,12,42
+2026-10-14,Europe,Organic Search,Enterprise Add-on,7436.64,405.15,93.0,3.48,33,80
+2026-10-15,Europe,Email,SaaS Core,6104.39,307.8,43.72,2.96,26,92
+2026-10-15,North America,Organic Search,Enterprise Add-on,8777.12,477.96,50.49,3.23,36,125
+2026-10-15,LATAM,Enterprise Sales,SaaS Core,4865.37,235.58,397.66,2.91,23,72
+2026-10-15,North America,Organic Search,API Usage,7474.49,367.67,102.92,3.19,29,90
+2026-10-16,APAC,Organic Search,Support Tier,6435.64,307.16,98.0,1.94,25,89
+2026-10-16,North America,Enterprise Sales,API Usage,11441.42,589.84,436.39,2.58,48,144
+2026-10-16,Europe,Paid Social,Enterprise Add-on,3982.17,87.58,268.02,2.63,20,52
+2026-10-16,APAC,Enterprise Sales,Enterprise Add-on,9318.47,237.51,426.71,2.52,33,94
+2026-10-17,Europe,Organic Search,Support Tier,5669.82,192.23,125.42,2.89,29,80
+2026-10-17,LATAM,Email,SaaS Core,2703.85,109.7,78.87,3.0,11,37
+2026-10-17,North America,Partner Referral,SaaS Core,7322.59,338.81,202.62,2.87,38,101
+2026-10-17,Europe,Partner Referral,Enterprise Add-on,4824.02,219.84,205.72,2.55,25,83
+2026-10-18,North America,Organic Search,SaaS Core,6321.09,343.16,115.93,2.25,35,107
+2026-10-18,North America,Paid Social,SaaS Core,6281.17,343.16,240.54,3.25,29,104
+2026-10-18,Europe,Paid Social,SaaS Core,5928.9,192.12,220.48,2.84,24,74
+2026-10-18,North America,Paid Social,Analytics Suite,7223.31,322.34,224.09,2.09,30,111
+2026-10-19,North America,Organic Search,SaaS Core,8905.53,290.98,87.57,2.54,35,128
+2026-10-19,Europe,Organic Search,SaaS Core,7280.47,290.7,108.67,1.69,29,77
+2026-10-19,Europe,Paid Social,SaaS Core,6580.93,299.69,209.15,2.67,34,114
+2026-10-19,Europe,Organic Search,Enterprise Add-on,5814.56,58.15,90.8,2.54,31,84
+2026-10-20,North America,Paid Social,API Usage,8020.66,549.61,173.19,2.33,32,114
+2026-10-20,North America,Organic Search,SaaS Core,7758.91,374.22,132.91,3.52,31,102
+2026-10-20,North America,Organic Search,Analytics Suite,8871.1,314.46,90.15,2.01,37,104
+2026-10-20,APAC,Enterprise Sales,Analytics Suite,7880.69,498.07,420.02,3.04,38,104
+2026-10-21,APAC,Paid Social,SaaS Core,5588.85,213.37,257.07,3.85,21,63
+2026-10-21,North America,Paid Social,API Usage,7544.59,327.87,231.61,3.24,40,141
+2026-10-21,Europe,Paid Social,Analytics Suite,3720.83,136.34,256.78,2.63,15,53
+2026-10-21,North America,Partner Referral,Enterprise Add-on,8247.41,496.26,137.68,2.03,43,105
+2026-10-22,North America,Paid Social,SaaS Core,8035.27,328.2,277.74,1.9,32,90
+2026-10-22,North America,Enterprise Sales,SaaS Core,12115.88,528.79,433.92,2.42,54,162
+2026-10-22,North America,Email,Support Tier,6645.32,367.1,66.6,2.27,26,84
+2026-10-22,Europe,Paid Social,API Usage,7234.38,350.41,256.35,2.25,39,102
+2026-10-23,LATAM,Email,Support Tier,3875.5,160.45,36.29,2.47,16,46
+2026-10-23,North America,Partner Referral,Support Tier,8523.35,462.09,158.65,2.59,44,160
+2026-10-23,Europe,Organic Search,SaaS Core,7808.69,546.01,126.77,2.92,31,95
+2026-10-23,APAC,Paid Social,API Usage,5509.8,250.65,183.92,1.97,29,100
+2026-10-24,LATAM,Enterprise Sales,Enterprise Add-on,4595.13,198.9,422.33,2.27,24,74
+2026-10-24,Europe,Email,API Usage,3085.44,135.38,73.71,2.56,12,37
+2026-10-24,North America,Paid Social,SaaS Core,5693.94,321.22,268.32,2.54,30,98
+2026-10-24,Europe,Organic Search,SaaS Core,6144.69,217.58,60.17,3.66,30,83
+2026-10-25,North America,Enterprise Sales,Analytics Suite,8935.65,347.94,445.41,2.78,33,91
+2026-10-25,LATAM,Organic Search,API Usage,4237.0,106.3,82.69,1.76,16,61
+2026-10-25,North America,Partner Referral,Analytics Suite,6694.16,193.98,155.17,2.88,24,87
+2026-10-25,Europe,Paid Social,SaaS Core,5672.92,205.95,198.12,2.95,26,89
+2026-10-26,North America,Enterprise Sales,SaaS Core,11107.57,459.68,386.07,2.58,47,122
+2026-10-26,North America,Partner Referral,Support Tier,8579.56,527.3,173.88,1.98,32,78
+2026-10-26,APAC,Enterprise Sales,Enterprise Add-on,8669.98,415.26,385.53,3.62,44,116
+2026-10-26,Europe,Enterprise Sales,Enterprise Add-on,11043.04,353.01,426.29,2.06,43,160
+2026-10-27,Europe,Partner Referral,Enterprise Add-on,5171.58,175.79,150.41,3.01,27,96
+2026-10-27,LATAM,Partner Referral,Enterprise Add-on,4241.1,242.26,138.31,2.76,15,47
+2026-10-27,APAC,Partner Referral,Enterprise Add-on,6348.81,345.33,153.39,2.98,25,94
+2026-10-27,North America,Organic Search,Enterprise Add-on,10241.05,433.3,102.41,3.59,44,115
+2026-10-28,Europe,Enterprise Sales,API Usage,9608.17,356.77,403.9,2.96,41,130
+2026-10-28,Europe,Organic Search,Support Tier,6698.0,364.2,95.75,2.34,33,88
+2026-10-28,Europe,Partner Referral,Support Tier,7179.03,223.08,180.32,3.26,33,93
+2026-10-28,North America,Enterprise Sales,Enterprise Add-on,12794.96,592.56,433.81,2.3,49,182
+2026-10-29,North America,Paid Social,Enterprise Add-on,7162.97,479.91,218.18,2.74,30,108
+2026-10-29,LATAM,Organic Search,Analytics Suite,4965.55,219.77,72.03,1.94,21,53
+2026-10-29,LATAM,Paid Social,API Usage,4758.94,159.27,226.67,2.08,24,66
+2026-10-29,APAC,Enterprise Sales,Enterprise Add-on,10099.4,469.76,420.35,2.68,39,126
+2026-10-30,LATAM,Organic Search,Analytics Suite,5214.36,192.04,62.86,2.85,23,57
+2026-10-30,APAC,Organic Search,Analytics Suite,6135.13,163.59,75.41,1.71,31,98
+2026-10-30,APAC,Email,Analytics Suite,4770.18,237.13,46.18,2.92,17,55
+2026-10-30,APAC,Partner Referral,Analytics Suite,6160.49,334.49,160.43,2.2,26,73
+2026-10-31,Europe,Organic Search,SaaS Core,5574.77,215.07,78.26,3.35,23,65
+2026-10-31,Europe,Organic Search,Enterprise Add-on,5788.56,219.1,110.55,2.46,20,54
+2026-10-31,North America,Email,Analytics Suite,4789.31,150.49,30.0,2.03,22,82
+2026-10-31,Europe,Enterprise Sales,SaaS Core,8812.8,355.6,375.25,2.69,31,91
+2026-11-01,North America,Enterprise Sales,API Usage,8082.38,289.46,402.65,2.15,32,103
+2026-11-01,North America,Paid Social,Analytics Suite,5774.45,178.31,221.14,3.35,23,65
+2026-11-01,Europe,Organic Search,SaaS Core,5729.91,359.92,63.0,2.65,28,95
+2026-11-01,North America,Organic Search,API Usage,8737.34,411.8,81.65,2.57,47,119
+2026-11-02,North America,Enterprise Sales,Analytics Suite,11003.56,531.43,401.18,2.98,48,120
+2026-11-02,APAC,Organic Search,Analytics Suite,5615.68,290.43,86.35,2.1,31,107
+2026-11-02,APAC,Organic Search,Enterprise Add-on,5702.98,287.89,98.34,1.94,30,103
+2026-11-02,North America,Enterprise Sales,API Usage,13995.99,524.23,395.45,2.87,57,158
+2026-11-03,North America,Email,Enterprise Add-on,9770.29,199.84,94.51,2.05,35,49
+2026-11-03,North America,Partner Referral,Enterprise Add-on,15754.4,279.57,175.74,2.04,75,135
+2026-11-03,APAC,Paid Social,SaaS Core,15698.25,334.11,207.24,3.11,56,69
+2026-11-03,APAC,Paid Social,Analytics Suite,12589.43,261.85,227.08,2.94,42,53
+2026-11-04,North America,Paid Social,Analytics Suite,6509.69,246.01,227.73,1.96,25,75
+2026-11-04,APAC,Paid Social,Enterprise Add-on,5310.06,145.38,251.72,2.31,20,56
+2026-11-04,North America,Paid Social,Enterprise Add-on,7605.48,331.66,211.79,2.15,30,99
+2026-11-04,North America,Paid Social,API Usage,8332.63,331.25,241.88,3.63,41,138
+2026-11-05,LATAM,Enterprise Sales,Analytics Suite,7919.39,167.94,410.92,3.15,36,113
+2026-11-05,North America,Email,SaaS Core,7155.66,340.5,94.81,2.42,25,81
+2026-11-05,North America,Email,Support Tier,6370.96,335.23,90.4,2.97,25,75
+2026-11-05,Europe,Organic Search,Analytics Suite,7689.17,536.8,99.33,1.9,29,100
+2026-11-06,Europe,Paid Social,Support Tier,5576.6,210.22,219.23,2.28,19,47
+2026-11-06,LATAM,Organic Search,Support Tier,4193.96,151.29,106.15,2.71,20,57
+2026-11-06,LATAM,Paid Social,Support Tier,3273.76,97.55,221.03,2.9,15,50
+2026-11-06,North America,Organic Search,Analytics Suite,7000.71,310.1,131.97,2.6,28,80
+2026-11-07,North America,Organic Search,Analytics Suite,6269.38,277.27,96.73,2.79,34,85
+2026-11-07,APAC,Partner Referral,SaaS Core,4026.12,133.17,156.08,2.69,17,49
+2026-11-07,North America,Paid Social,Enterprise Add-on,6375.96,255.52,214.89,2.56,24,82
+2026-11-07,APAC,Email,API Usage,3344.59,67.68,35.31,2.49,14,36
+2026-11-08,Europe,Organic Search,Enterprise Add-on,3482.47,181.75,107.24,2.42,16,55
+2026-11-08,North America,Organic Search,API Usage,6146.81,206.06,76.96,2.78,24,84
+2026-11-08,APAC,Paid Social,SaaS Core,4094.11,170.39,249.16,2.88,21,69
+2026-11-08,North America,Organic Search,Enterprise Add-on,6530.02,171.78,66.56,2.76,23,63
+2026-11-09,Europe,Organic Search,Enterprise Add-on,8358.12,297.5,97.8,2.0,44,155
+2026-11-09,Europe,Email,Enterprise Add-on,5115.98,199.14,87.3,2.1,19,51
+2026-11-09,Europe,Organic Search,SaaS Core,7801.92,326.71,47.65,2.87,33,121
+2026-11-09,Europe,Organic Search,SaaS Core,7018.14,331.8,139.4,3.46,31,105
+2026-11-10,Europe,Enterprise Sales,API Usage,9404.67,543.87,400.64,2.73,40,99
+2026-11-10,LATAM,Paid Social,Enterprise Add-on,3768.01,188.63,228.1,2.42,19,67
+2026-11-10,LATAM,Enterprise Sales,SaaS Core,6435.69,338.41,422.57,2.77,28,87
+2026-11-10,Europe,Paid Social,SaaS Core,5548.35,321.29,240.97,2.02,20,61
+2026-11-11,North America,Partner Referral,Enterprise Add-on,8415.76,406.2,171.03,3.37,31,93
+2026-11-11,APAC,Organic Search,SaaS Core,5995.45,249.39,116.94,2.75,30,97
+2026-11-11,LATAM,Paid Social,Analytics Suite,3714.89,197.26,236.42,2.28,15,51
+2026-11-11,North America,Enterprise Sales,API Usage,13155.85,707.83,448.74,2.56,48,175
+2026-11-12,Europe,Partner Referral,SaaS Core,7016.05,344.73,176.49,2.36,26,72
+2026-11-12,Europe,Paid Social,Analytics Suite,5800.55,150.81,268.22,3.37,26,85
+2026-11-12,North America,Enterprise Sales,SaaS Core,11939.96,390.96,429.82,2.54,64,215
+2026-11-12,Europe,Organic Search,SaaS Core,6982.65,272.16,55.27,2.74,25,84
+2026-11-13,North America,Organic Search,API Usage,7805.29,394.76,152.44,2.97,35,108
+2026-11-13,APAC,Organic Search,Enterprise Add-on,6242.5,260.72,82.36,2.24,28,83
+2026-11-13,APAC,Enterprise Sales,API Usage,7669.79,418.05,442.9,2.76,29,101
+2026-11-13,APAC,Organic Search,SaaS Core,5464.48,308.57,95.59,2.8,26,73
+2026-11-14,North America,Enterprise Sales,SaaS Core,7619.12,420.51,433.34,1.8,28,75
+2026-11-14,North America,Organic Search,Enterprise Add-on,6786.46,375.03,79.85,2.79,36,114
+2026-11-14,APAC,Partner Referral,Enterprise Add-on,5079.85,155.41,178.77,2.62,19,53
+2026-11-14,APAC,Partner Referral,Support Tier,4338.42,205.25,159.43,2.72,15,37
+2026-11-15,Europe,Organic Search,SaaS Core,7533.72,266.07,129.74,2.67,26,64
+2026-11-15,APAC,Organic Search,API Usage,5582.57,133.2,104.65,2.79,20,67
+2026-11-15,North America,Organic Search,API Usage,8256.88,320.68,115.59,3.39,30,113
+2026-11-15,APAC,Partner Referral,Enterprise Add-on,5219.22,295.26,117.39,2.0,25,76
+2026-11-16,North America,Organic Search,SaaS Core,10782.91,507.53,93.12,2.46,38,99
+2026-11-16,North America,Enterprise Sales,Enterprise Add-on,10628.28,682.29,419.03,3.02,38,135
+2026-11-16,Europe,Paid Social,SaaS Core,4211.0,185.07,229.92,2.91,18,50
+2026-11-16,North America,Partner Referral,API Usage,7826.04,539.42,186.15,2.9,35,133
+2026-11-17,North America,Paid Social,Enterprise Add-on,8169.63,359.08,216.95,4.16,43,137
+2026-11-17,North America,Paid Social,Support Tier,7784.86,328.89,226.07,2.99,32,87
+2026-11-17,Europe,Email,Analytics Suite,5771.4,161.18,87.99,3.27,22,68
+2026-11-17,APAC,Organic Search,Enterprise Add-on,7229.38,391.95,44.87,2.48,32,92
+2026-11-18,North America,Partner Referral,Analytics Suite,8692.73,317.08,177.97,2.1,39,136
+2026-11-18,Europe,Organic Search,Enterprise Add-on,7800.4,272.1,87.65,2.48,32,82
+2026-11-18,APAC,Paid Social,Support Tier,4783.52,268.32,204.93,3.04,26,94
+2026-11-18,North America,Email,SaaS Core,5978.71,327.28,69.4,2.87,21,73
+2026-11-19,North America,Enterprise Sales,Support Tier,14171.26,771.66,437.0,2.87,67,242
+2026-11-19,APAC,Enterprise Sales,API Usage,8462.92,321.73,432.86,2.53,43,157
+2026-11-19,APAC,Organic Search,API Usage,5745.26,238.08,92.03,2.44,32,87
+2026-11-19,Europe,Paid Social,Enterprise Add-on,5708.5,236.0,244.27,2.55,21,66
+2026-11-20,APAC,Paid Social,API Usage,4988.09,252.44,244.1,3.05,18,65
+2026-11-20,North America,Paid Social,SaaS Core,6991.61,413.13,223.08,3.11,37,108
+2026-11-20,North America,Paid Social,API Usage,6446.75,296.87,209.75,2.1,33,82
+2026-11-20,APAC,Paid Social,SaaS Core,4416.41,281.43,211.02,3.07,19,53
+2026-11-21,North America,Paid Social,SaaS Core,6074.15,315.06,243.43,2.29,30,82
+2026-11-21,APAC,Organic Search,Enterprise Add-on,4689.51,184.85,94.07,2.91,18,65
+2026-11-21,Europe,Paid Social,SaaS Core,5716.57,292.21,201.98,2.54,31,95
+2026-11-21,APAC,Organic Search,Enterprise Add-on,5244.69,318.7,57.93,3.51,22,74
+2026-11-22,Europe,Partner Referral,API Usage,5640.08,360.86,183.3,2.42,25,94
+2026-11-22,North America,Enterprise Sales,SaaS Core,8726.78,480.46,397.97,2.75,38,107
+2026-11-22,North America,Organic Search,Analytics Suite,7051.31,298.15,102.27,2.98,31,107
+2026-11-22,North America,Enterprise Sales,SaaS Core,10040.62,397.77,437.27,2.17,51,124
+2026-11-23,APAC,Partner Referral,API Usage,6426.62,310.64,136.2,2.61,31,79
+2026-11-23,North America,Organic Search,API Usage,8729.44,527.38,94.01,2.5,47,123
+2026-11-23,North America,Organic Search,Enterprise Add-on,10012.13,468.28,91.24,2.37,52,148
+2026-11-23,North America,Organic Search,Analytics Suite,8840.85,415.52,103.35,2.41,31,92
+2026-11-24,North America,Organic Search,Support Tier,9708.7,413.25,122.26,3.26,46,141
+2026-11-24,APAC,Partner Referral,API Usage,5550.65,213.11,135.75,2.32,26,71
+2026-11-24,North America,Email,Enterprise Add-on,5396.58,217.03,74.54,2.96,28,70
+2026-11-24,LATAM,Organic Search,Enterprise Add-on,5059.16,220.02,117.69,2.82,19,64
+2026-11-25,North America,Partner Referral,API Usage,9108.53,554.7,160.9,1.88,32,78
+2026-11-25,Europe,Organic Search,SaaS Core,7656.92,301.4,91.98,2.94,29,102
+2026-11-25,Europe,Enterprise Sales,API Usage,10098.15,429.97,419.21,1.87,41,152
+2026-11-25,North America,Partner Referral,SaaS Core,7997.25,259.76,172.59,3.0,30,102
+2026-11-26,APAC,Paid Social,API Usage,4911.35,244.99,237.81,2.37,22,71
+2026-11-26,LATAM,Organic Search,SaaS Core,5241.31,298.93,107.35,2.65,19,63
+2026-11-26,APAC,Enterprise Sales,SaaS Core,8861.09,530.51,388.4,1.94,33,109
+2026-11-26,North America,Email,Support Tier,6487.7,287.0,83.79,2.72,36,133
+2026-11-27,North America,Organic Search,API Usage,10085.07,487.29,120.67,3.16,43,161
+2026-11-27,Europe,Organic Search,API Usage,6379.05,257.15,99.09,2.21,31,93
+2026-11-27,North America,Organic Search,Support Tier,8226.5,393.29,62.13,2.32,43,140
+2026-11-27,APAC,Enterprise Sales,Enterprise Add-on,10131.97,460.53,407.48,2.9,37,130

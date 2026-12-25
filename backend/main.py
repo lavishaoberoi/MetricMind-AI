@@ -1,0 +1,173 @@
+"""FastAPI entrypoint for QueryPulse Business Intelligence Assistant."""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from dotenv import load_dotenv
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from anomaly_engine import detect_anomalies, investigate_anomaly_root_cause
+from db_engine import db_engine
+from eda_engine import run_automated_eda
+from llm_router import build_executive_insight, generate_sql_plan, resolve_ai_config
+from privacy_guard import privacy_guard
+
+load_dotenv()
+
+app = FastAPI(title="QueryPulse BI API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class QueryRequest(BaseModel):
+    question: str
+    ai_mode: str = "cloud"  # "cloud" | "byok" | "ollama"
+    ai_provider: str = "auto"  # "auto" | "gemini" | "openai" | "ollama"
+    ollama_url: str | None = None
+    ollama_model: str | None = None
+
+
+class InvestigateRequest(BaseModel):
+    metric: str
+    date: str
+
+
+@app.get("/api/health")
+def health_check() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "dataset": db_engine.dataset_name,
+        "rows": len(db_engine.df),
+        "zero_row_exposure": True,
+        "cloud_keys_configured": {
+            "gemini": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+            "openai": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+        },
+    }
+
+
+@app.get("/api/eda")
+def get_eda() -> dict[str, Any]:
+    return run_automated_eda(db_engine.df, db_engine.dataset_name)
+
+
+@app.post("/api/upload")
+async def upload_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Missing filename.")
+    content = await file.read()
+    try:
+        db_engine.load_uploaded_file(file.filename, content)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Failed to parse file: {exc}") from exc
+
+    return run_automated_eda(db_engine.df, db_engine.dataset_name)
+
+
+@app.post("/api/reset-sample")
+def reset_sample_data() -> dict[str, Any]:
+    db_engine.load_sample_data()
+    return run_automated_eda(db_engine.df, db_engine.dataset_name)
+
+
+@app.get("/api/privacy/last-payload")
+def get_last_privacy_payload() -> dict[str, Any]:
+    return privacy_guard.get_last_payload()
+
+
+@app.post("/api/query")
+def run_nl_query(
+    req: QueryRequest,
+    x_custom_api_key: str | None = Header(default=None, alias="X-Custom-API-Key"),
+    x_custom_provider: str | None = Header(default=None, alias="X-Custom-Provider"),
+) -> dict[str, Any]:
+    if not req.question.strip():
+        raise HTTPException(status_code=400, detail="Question cannot be empty.")
+
+    config = resolve_ai_config(
+        mode=req.ai_mode,
+        provider=x_custom_provider or req.ai_provider,
+        custom_api_key=x_custom_api_key,
+        ollama_url=req.ollama_url,
+        ollama_model=req.ollama_model,
+    )
+
+    error_history: list[str] = []
+    last_plan: dict[str, Any] = {}
+    exec_result: dict[str, Any] | None = None
+
+    # 3-attempt SQL generation & self-correction loop
+    for attempt in range(1, 4):
+        try:
+            plan = generate_sql_plan(
+                df=db_engine.df,
+                question=req.question,
+                config=config,
+                error_history=error_history if error_history else None,
+            )
+            last_plan = plan
+            exec_result = db_engine.execute_query(plan["sql"])
+            break
+        except Exception as exc:
+            error_history.append(f"Attempt {attempt}: {exc}")
+            if attempt == 3:
+                raise HTTPException(
+                    status_code=400,
+                    detail={
+                        "message": "Query failed after 3 self-correction attempts.",
+                        "errors": error_history,
+                    },
+                ) from exc
+
+    assert exec_result is not None
+    insight = build_executive_insight(
+        question=req.question,
+        sql=exec_result["sql"],
+        rows=exec_result["rows"],
+        columns=exec_result["columns"],
+        config=config,
+        df=db_engine.df,
+    )
+
+    return {
+        "question": req.question,
+        "sql": exec_result["sql"],
+        "attempts": len(error_history) + 1,
+        "correction_log": error_history,
+        "provider_used": last_plan.get("provider_used", config.provider),
+        "mode": config.mode,
+        "chart": {
+            "type": last_plan.get("chart_type", "bar"),
+            "x_col": last_plan.get("x_col"),
+            "y_col": last_plan.get("y_col"),
+            "z_col": last_plan.get("z_col"),
+            "label_col": last_plan.get("label_col"),
+        },
+        "data": exec_result,
+        "insight": insight,
+    }
+
+
+@app.get("/api/anomalies")
+def get_anomalies(metric: str = "revenue", z_threshold: float = 2.5) -> dict[str, Any]:
+    try:
+        return detect_anomalies(db_engine.df, metric=metric, z_threshold=z_threshold)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/anomalies/investigate")
+def investigate_anomaly(req: InvestigateRequest) -> dict[str, Any]:
+    return investigate_anomaly_root_cause(db_engine.df, metric=req.metric, date_value=req.date)
