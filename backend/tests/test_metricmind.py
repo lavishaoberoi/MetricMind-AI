@@ -99,3 +99,86 @@ def test_anomaly_detection_and_root_cause():
     assert rca["root_cause_hypothesis"]
     assert rca["recommended_action"]
     assert len(rca["breakdown"]) > 0
+
+
+def test_business_glossary_injection_and_multiturn_context():
+    from glossary_store import DEFAULT_GLOSSARY_TERMS
+    from llm_router import AIConfig, generate_sql_plan
+
+    engine = DuckDBEngine()
+    cfg = AIConfig(mode="cloud", provider="local_fallback")
+
+    # 1. Glossary injection: "Net Revenue" -> SUM(revenue - refunds)
+    plan_glossary = generate_sql_plan(
+        df=engine.df,
+        question="Show Net Revenue by region",
+        config=cfg,
+        glossary_terms=DEFAULT_GLOSSARY_TERMS,
+    )
+    assert "revenue - refunds" in plan_glossary["sql"].lower()
+    res = engine.execute_query(plan_glossary["sql"])
+    assert res["row_count"] == 4
+
+    # 2. Multi-Turn follow-up filtering & monthly breakdown
+    turn1 = generate_sql_plan(
+        df=engine.df,
+        question="Show revenue by product category",
+        config=cfg,
+    )
+    turn2 = generate_sql_plan(
+        df=engine.df,
+        question="Now filter that to only Europe and break it down by month",
+        config=cfg,
+        conversation_history=[{"question": "Show revenue by product category", "sql": turn1["sql"]}],
+    )
+    assert "region = 'Europe'" in turn2["sql"]
+    assert "STRFTIME" in turn2["sql"].upper()
+    res_t2 = engine.execute_query(turn2["sql"])
+    assert res_t2["row_count"] >= 1
+
+
+def test_verified_query_cache_and_powerbi_export(tmp_path):
+    from powerbi_service import (
+        build_anomaly_tagged_dataframe,
+        generate_dax_measures,
+        generate_powerbi_push_script,
+    )
+    from verified_store import find_verified_match, save_verified_query
+
+    engine = DuckDBEngine()
+    v_path = tmp_path / "verified.json"
+    save_verified_query(
+        question="Show total revenue by region",
+        schema_hash=engine.dataset_hash,
+        sql_query="SELECT region, ROUND(SUM(revenue), 2) AS total_revenue FROM business_data GROUP BY region",
+        chart_config={"type": "bar", "x_col": "region", "y_col": "total_revenue"},
+        executive_summary={
+            "observation": "North America leads.",
+            "root_cause_hypothesis": "Higher enterprise volume.",
+            "recommended_action": "Scale NA.",
+        },
+        path=v_path,
+    )
+
+    hit = find_verified_match(
+        "Show total revenue by region?",
+        schema_hash=engine.dataset_hash,
+        path=v_path,
+    )
+    assert hit is not None
+    assert "SUM(revenue)" in hit["sql_query"]
+
+    # Power BI script, DAX measures, and anomaly-tagged CSV
+    script = generate_powerbi_push_script(engine.df, engine.dataset_name)
+    assert "https://api.powerbi.com/v1.0/myorg" in script
+    assert '"is_anomaly"' in script
+
+    dax = generate_dax_measures(
+        [{"term": "Net Revenue", "formula": "Revenue - Refunds"}]
+    )
+    assert any("SUM(MetricMindData[revenue]) - SUM(MetricMindData[refunds])" in m["dax"] for m in dax)
+
+    anomalies = engine.get_cached_anomalies("revenue", 2.5)
+    tagged = build_anomaly_tagged_dataframe(engine.df, anomalies)
+    assert {"is_anomaly", "anomaly_severity", "anomaly_trigger"}.issubset(set(tagged.columns))
+    assert tagged["is_anomaly"].sum() > 0

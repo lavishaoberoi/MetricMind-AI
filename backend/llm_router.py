@@ -139,7 +139,117 @@ def _extract_json_block(text: str) -> dict[str, Any] | None:
     return None
 
 
-def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[str, Any]:
+def _match_glossary_metric(
+    q: str, glossary_terms: list[dict[str, Any]] | None, cols: dict[str, Any]
+) -> tuple[str | None, str | None, str | None]:
+    """Match active Business Glossary terms to SQL expressions or WHERE filters."""
+    if not glossary_terms:
+        return None, None, None
+
+    matched_expr: str | None = None
+    matched_alias: str | None = None
+    matched_filter: str | None = None
+
+    for item in glossary_terms:
+        if not item.get("active", True):
+            continue
+        term = str(item.get("term", "")).strip()
+        if not term:
+            continue
+        if term.lower() in q:
+            sql_expr = str(item.get("sql_expression", "")).strip()
+            formula = str(item.get("formula", "")).strip()
+            safe_alias = re.sub(r"[^a-z0-9_]+", "_", term.lower()).strip("_") or "custom_metric"
+
+            # Filter rule (e.g., churn > 5.0)
+            if any(op in (sql_expr or formula) for op in (">", "<", "=")) and "sum(" not in sql_expr.lower():
+                matched_filter = sql_expr or formula
+            elif sql_expr:
+                matched_expr = f"ROUND({sql_expr}, 2)"
+                matched_alias = safe_alias
+            elif "revenue" in formula.lower() and "refund" in formula.lower() and "cac" in formula.lower() and "revenue" in cols:
+                matched_expr = "ROUND((SUM(revenue - cac - refunds) / NULLIF(SUM(revenue), 0)) * 100, 2)"
+                matched_alias = safe_alias
+            elif "revenue" in formula.lower() and "refund" in formula.lower() and "revenue" in cols:
+                matched_expr = "ROUND(SUM(revenue - refunds), 2)"
+                matched_alias = safe_alias
+
+    return matched_expr, matched_alias, matched_filter
+
+
+def _extract_prior_context(
+    conversation_history: list[dict[str, str]] | None, cols: dict[str, Any]
+) -> tuple[str | None, str | None, list[str]]:
+    """Extract prior metric, grouping dimension, and WHERE clauses from last turns."""
+    if not conversation_history:
+        return None, None, []
+    last_sql = str(conversation_history[-1].get("sql", ""))
+    last_q = str(conversation_history[-1].get("question", "")).lower()
+
+    prior_metric = None
+    for col in cols:
+        if re.search(rf"\b{re.escape(col)}\b", last_sql, re.IGNORECASE):
+            if cols[col].get("semantic_type") == "numeric":
+                prior_metric = col
+                break
+
+    prior_group = None
+    grp_match = re.search(r"GROUP BY\s+([a-zA-Z0-9_]+)", last_sql, re.IGNORECASE)
+    if grp_match:
+        cand = grp_match.group(1)
+        if cand in cols and cols[cand].get("semantic_type") == "categorical":
+            prior_group = cand
+    if not prior_group:
+        for col in cols:
+            if cols[col].get("semantic_type") == "categorical" and col.replace("_", " ") in last_q:
+                prior_group = col
+                break
+
+    prior_wheres: list[str] = []
+    where_match = re.search(r"\bWHERE\s+(.+?)(?:\bGROUP BY\b|\bORDER BY\b|\bLIMIT\b|$)", last_sql, re.IGNORECASE)
+    if where_match:
+        prior_wheres.append(where_match.group(1).strip())
+
+    return prior_metric, prior_group, prior_wheres
+
+
+def _extract_region_or_segment_filter(q: str, cols: dict[str, Any]) -> list[str]:
+    """Detect common filter phrases like 'only Europe', 'North America', 'West region'."""
+    filters: list[str] = []
+    if "region" in cols:
+        region_aliases = {
+            "north america": "North America",
+            "west": "North America",
+            "us": "North America",
+            "europe": "Europe",
+            "emea": "Europe",
+            "apac": "APAC",
+            "asia": "APAC",
+            "latam": "LATAM",
+        }
+        for key, val in region_aliases.items():
+            if re.search(rf"\b{re.escape(key)}\b", q):
+                filters.append(f"region = '{val}'")
+                break
+    if "channel" in cols:
+        for ch in ("Organic Search", "Paid Social", "Enterprise Sales", "Partner Referral", "Email"):
+            if ch.lower() in q:
+                filters.append(f"channel = '{ch}'")
+                break
+    if "product_category" in cols:
+        for cat in ("SaaS Core", "Enterprise Add-on", "Analytics Suite", "API Usage", "Support Tier"):
+            if cat.lower() in q:
+                filters.append(f"product_category = '{cat}'")
+                break
+    return filters
+
+
+def _deterministic_sql_fallback(
+    question: str,
+    schema: dict[str, Any],
+    glossary_terms: list[dict[str, Any]] | None = None,
+    conversation_history: list[dict[str, str]] | None = None,
+) -> dict[str, Any]:
     """Generate accurate DuckDB SQL and chart recommendation without external LLMs."""
     q = question.lower()
     table = schema.get("table_name", "business_data")
@@ -153,24 +263,45 @@ def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[s
     date_col = date_cols[0] if date_cols else None
     default_metric = "revenue" if "revenue" in cols else (numeric_cols[0] if numeric_cols else col_names[0])
 
-    # Identify target metric from question
-    metric = default_metric
+    is_followup = bool(conversation_history) and any(
+        k in q for k in ("now ", "filter", "only ", "break it down", "instead", "that ", "those ", "same ")
+    )
+    prior_metric, prior_group, prior_wheres = (
+        _extract_prior_context(conversation_history, cols) if is_followup else (None, None, [])
+    )
+
+    # Check Business Glossary match first
+    glossary_expr, glossary_alias, glossary_filter = _match_glossary_metric(q, glossary_terms, cols)
+
+    # Identify target metric from question (or inherit from prior turn on follow-up)
+    metric = prior_metric or default_metric
     for nc in numeric_cols:
         if nc.replace("_", " ") in q or nc in q:
             metric = nc
             break
-    if "refund" in q and "refunds" in cols:
+    if "refund" in q and "refunds" in cols and not glossary_expr:
         metric = "refunds"
-    elif "churn" in q and "churn" in cols:
+    elif "churn" in q and "churn" in cols and not glossary_expr:
         metric = "churn"
-    elif "cac" in q and "cac" in cols:
+    elif "cac" in q and "cac" in cols and not glossary_expr:
         metric = "cac"
     elif "order" in q and "orders" in cols:
         metric = "orders"
 
     is_rate = metric in ("churn", "cac") or "rate" in metric or "avg" in q or "average" in q
     agg_fn = "AVG" if is_rate else "SUM"
-    metric_alias = f"avg_{metric}" if is_rate else f"total_{metric}"
+    metric_expr = glossary_expr or f"ROUND({agg_fn}({metric}), 2)"
+    metric_alias = glossary_alias or (f"avg_{metric}" if is_rate else f"total_{metric}")
+
+    # Build WHERE clause from follow-up filters + glossary filters
+    where_parts: list[str] = list(prior_wheres) if is_followup else []
+    where_parts.extend(_extract_region_or_segment_filter(q, cols))
+    if glossary_filter:
+        where_parts.append(glossary_filter)
+    # Deduplicate WHERE parts
+    seen_w: set[str] = set()
+    unique_wheres = [w for w in where_parts if not (w in seen_w or seen_w.add(w))]
+    where_sql = f" WHERE {' AND '.join(unique_wheres)}" if unique_wheres else ""
 
     # Identify grouping dimension
     group_col = None
@@ -178,6 +309,8 @@ def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[s
         if cc.replace("_", " ") in q or cc in q:
             group_col = cc
             break
+    if not group_col and is_followup and prior_group:
+        group_col = prior_group
 
     # Heatmap if 2 categorical dimensions mentioned
     mentioned_cats = [cc for cc in cat_cols if cc.replace("_", " ") in q or cc in q]
@@ -185,8 +318,8 @@ def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[s
         c1 = mentioned_cats[0] if len(mentioned_cats) >= 1 else cat_cols[0]
         c2 = mentioned_cats[1] if len(mentioned_cats) >= 2 else cat_cols[1]
         sql = (
-            f"SELECT {c1}, {c2}, ROUND({agg_fn}({metric}), 2) AS {metric_alias} "
-            f"FROM {table} GROUP BY {c1}, {c2} ORDER BY {metric_alias} DESC"
+            f"SELECT {c1}, {c2}, {metric_expr} AS {metric_alias} "
+            f"FROM {table}{where_sql} GROUP BY {c1}, {c2} ORDER BY {metric_alias} DESC"
         )
         return {"sql": sql, "chart_type": "heatmap", "x_col": c1, "y_col": c2, "z_col": metric_alias}
 
@@ -198,10 +331,10 @@ def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[s
         if dim:
             sql = (
                 f"SELECT {dim}, ROUND(AVG({x_m}), 2) AS {x_m}, ROUND(AVG({y_m}), 2) AS {y_m} "
-                f"FROM {table} GROUP BY {dim}"
+                f"FROM {table}{where_sql} GROUP BY {dim}"
             )
             return {"sql": sql, "chart_type": "scatter", "x_col": x_m, "y_col": y_m, "label_col": dim}
-        sql = f"SELECT {x_m}, {y_m} FROM {table} LIMIT 300"
+        sql = f"SELECT {x_m}, {y_m} FROM {table}{where_sql} LIMIT 300"
         return {"sql": sql, "chart_type": "scatter", "x_col": x_m, "y_col": y_m}
 
     # Time-series trend
@@ -209,13 +342,13 @@ def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[s
         if "month" in q:
             sql = (
                 f"SELECT STRFTIME(CAST({date_col} AS DATE), '%Y-%m') AS period, "
-                f"ROUND({agg_fn}({metric}), 2) AS {metric_alias} "
-                f"FROM {table} GROUP BY period ORDER BY period ASC"
+                f"{metric_expr} AS {metric_alias} "
+                f"FROM {table}{where_sql} GROUP BY period ORDER BY period ASC"
             )
             return {"sql": sql, "chart_type": "line", "x_col": "period", "y_col": metric_alias}
         sql = (
-            f"SELECT {date_col}, ROUND({agg_fn}({metric}), 2) AS {metric_alias} "
-            f"FROM {table} GROUP BY {date_col} ORDER BY {date_col} ASC"
+            f"SELECT {date_col}, {metric_expr} AS {metric_alias} "
+            f"FROM {table}{where_sql} GROUP BY {date_col} ORDER BY {date_col} ASC"
         )
         return {"sql": sql, "chart_type": "line", "x_col": date_col, "y_col": metric_alias}
 
@@ -224,13 +357,13 @@ def _deterministic_sql_fallback(question: str, schema: dict[str, Any]) -> dict[s
         dim = group_col or cat_cols[0]
         order_dir = "ASC" if any(k in q for k in ("lowest", "worst", "bottom", "least")) else "DESC"
         sql = (
-            f"SELECT {dim}, ROUND({agg_fn}({metric}), 2) AS {metric_alias}, COUNT(*) AS record_count "
-            f"FROM {table} GROUP BY {dim} ORDER BY {metric_alias} {order_dir}"
+            f"SELECT {dim}, {metric_expr} AS {metric_alias}, COUNT(*) AS record_count "
+            f"FROM {table}{where_sql} GROUP BY {dim} ORDER BY {metric_alias} {order_dir}"
         )
         return {"sql": sql, "chart_type": "bar", "x_col": dim, "y_col": metric_alias}
 
     # Fallback summary query
-    sql = f"SELECT * FROM {table} LIMIT 50"
+    sql = f"SELECT * FROM {table}{where_sql} LIMIT 50"
     return {"sql": sql, "chart_type": "bar", "x_col": col_names[0], "y_col": metric}
 
 
@@ -239,20 +372,42 @@ def generate_sql_plan(
     question: str,
     config: AIConfig,
     error_history: list[str] | None = None,
+    glossary_terms: list[dict[str, Any]] | None = None,
+    conversation_history: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Generate a DuckDB SELECT query and chart plan using schema-only metadata."""
-    extra = {"previous_sql_errors": error_history} if error_history else None
+    extra: dict[str, Any] = {}
+    if error_history:
+        extra["previous_sql_errors"] = error_history
+    if glossary_terms:
+        extra["business_glossary"] = [
+            {"term": t.get("term"), "formula": t.get("formula"), "sql_expression": t.get("sql_expression")}
+            for t in glossary_terms
+            if t.get("active", True)
+        ]
+    if conversation_history:
+        # Strictly pass only prior questions + SQL (zero raw rows) for last 3 turns
+        extra["conversation_context"] = [
+            {"question": str(turn.get("question", "")), "sql": str(turn.get("sql", ""))}
+            for turn in conversation_history[-3:]
+        ]
+
     payload = privacy_guard.prepare_llm_payload(
         df=df,
         user_question=question,
         provider=config.provider,
         mode=config.mode,
-        extra_context=extra,
+        extra_context=extra or None,
     )
     schema = payload["schema"]
 
     if config.provider == "local_fallback":
-        plan = _deterministic_sql_fallback(payload["question"], schema)
+        plan = _deterministic_sql_fallback(
+            payload["question"],
+            schema,
+            glossary_terms=glossary_terms,
+            conversation_history=conversation_history,
+        )
         plan["provider_used"] = "local_fallback"
         return plan
 
@@ -263,7 +418,8 @@ def generate_sql_plan(
         "2. chart_type must be one of: line, bar, scatter, heatmap.\n"
         "3. Use ONLY the table name and columns provided in the schema below.\n"
         "4. Query MUST be read-only (SELECT or WITH ... SELECT). No semicolons at the end.\n"
-        "5. If date columns are strings (YYYY-MM-DD), cast with CAST(col AS DATE) for date functions.\n\n"
+        "5. If date columns are strings (YYYY-MM-DD), cast with CAST(col AS DATE) for date functions.\n"
+        "6. Follow any business_glossary formulas and conversation_context follow-up filters.\n\n"
         f"METADATA PAYLOAD (ZERO-ROW EXPOSURE):\n{json.dumps(payload, indent=2)}\n"
     )
 
@@ -285,7 +441,12 @@ def generate_sql_plan(
         if config.mode in ("byok", "ollama"):
             raise RuntimeError(f"{config.provider.upper()} provider error: {exc}") from exc
 
-    plan = _deterministic_sql_fallback(payload["question"], schema)
+    plan = _deterministic_sql_fallback(
+        payload["question"],
+        schema,
+        glossary_terms=glossary_terms,
+        conversation_history=conversation_history,
+    )
     plan["provider_used"] = "local_fallback"
     return plan
 

@@ -1,7 +1,10 @@
 import type {
   AISettings,
   AnomalyResponse,
+  ConversationTurn,
   EdaResponse,
+  GlossaryTerm,
+  PowerBiBundle,
   PrivacyPayloadLog,
   QueryResponse,
   RootCauseResponse,
@@ -32,7 +35,8 @@ export async function resetSampleDataset(): Promise<EdaResponse> {
 
 export async function runNlQuery(
   question: string,
-  settings: AISettings
+  settings: AISettings,
+  conversationHistory: ConversationTurn[] = []
 ): Promise<QueryResponse> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -51,6 +55,7 @@ export async function runNlQuery(
       ai_provider: settings.provider,
       ollama_url: settings.ollamaUrl,
       ollama_model: settings.ollamaModel,
+      conversation_history: conversationHistory.slice(-3),
     }),
   });
 
@@ -89,6 +94,62 @@ export async function investigateAnomaly(
 
 export async function fetchLastPrivacyPayload(): Promise<PrivacyPayloadLog> {
   const res = await fetch('/api/privacy/last-payload');
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchGlossary(): Promise<GlossaryTerm[]> {
+  const res = await fetch('/api/glossary');
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function createGlossaryTerm(payload: {
+  term: string;
+  formula: string;
+  description?: string;
+  sql_expression?: string;
+}): Promise<GlossaryTerm> {
+  const res = await fetch('/api/glossary', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function toggleGlossaryTerm(id: string): Promise<GlossaryTerm> {
+  const res = await fetch(`/api/glossary/${encodeURIComponent(id)}/toggle`, {
+    method: 'POST',
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function deleteGlossaryTerm(id: string): Promise<void> {
+  const res = await fetch(`/api/glossary/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function verifyAndSaveMetric(item: QueryResponse): Promise<void> {
+  const res = await fetch('/api/verified-queries', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      question: item.question,
+      sql: item.sql,
+      chart: item.chart,
+      insight: item.insight,
+    }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function fetchPowerBiBundle(): Promise<PowerBiBundle> {
+  const res = await fetch('/api/powerbi/bundle');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }

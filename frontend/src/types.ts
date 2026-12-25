@@ -54,6 +54,8 @@ export interface QueryResponse {
   correction_log: string[];
   provider_used: string;
   mode: string;
+  verified?: boolean;
+  llm_latency_ms?: number;
   chart: {
     type: 'line' | 'bar' | 'scatter' | 'heatmap';
     x_col?: string;
@@ -140,4 +142,32 @@ export interface PrivacyPayloadLog {
   zero_row_exposure: boolean;
   pii_redactions: number;
   payload: unknown;
+}
+
+export interface GlossaryTerm {
+  id: string;
+  term: string;
+  formula: string;
+  sql_expression: string;
+  description: string;
+  active: boolean;
+}
+
+export interface ConversationTurn {
+  question: string;
+  sql: string;
+}
+
+export interface PowerBiBundle {
+  dataset_name: string;
+  row_count: number;
+  push_script: string;
+  dax_measures: {
+    term: string;
+    source_formula: string;
+    dax: string;
+  }[];
+  kpis: KpiCard[];
+  anomalies: AnomalyEvent[];
+  anomaly_metric: string;
 }

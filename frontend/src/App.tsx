@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LayoutDashboard } from 'lucide-react';
 import { fetchEda, resetSampleDataset, uploadDataset } from './api';
 import { AISettingsDrawer } from './components/AISettingsDrawer';
 import { AnomalyTab } from './components/AnomalyTab';
+import { BusinessGlossaryView } from './components/BusinessGlossaryView';
 import { KpiHeader } from './components/KpiHeader';
+import { PowerBiModal } from './components/PowerBiModal';
 import { PrivacyPayloadInspector } from './components/PrivacyPayloadModal';
 import { QueryWorkspace } from './components/QueryWorkspace';
 import { SchemaProfilingView } from './components/SchemaProfilingView';
@@ -13,6 +16,7 @@ const SECTION_TITLES: Record<NavSection, string> = {
   notebook: 'Analytics Notebook',
   anomalies: 'Anomaly Monitor',
   schema: 'Data Explorer',
+  glossary: 'Business Metrics',
   payload: 'AI Payload Inspector',
 };
 
@@ -25,6 +29,7 @@ export function App() {
   const [loadingEda, setLoadingEda] = useState(true);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [powerBiOpen, setPowerBiOpen] = useState(false);
   const [lastQueryTs, setLastQueryTs] = useState<number>(0);
 
   const [aiSettings, setAiSettings] = useState<AISettings>({
@@ -109,6 +114,14 @@ export function App() {
           </div>
 
           <div className="flex items-center gap-2 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setPowerBiOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-[#FACC15] font-semibold transition-colors cursor-pointer"
+            >
+              <LayoutDashboard className="w-3.5 h-3.5 text-[#854D0E] dark:text-[#FACC15]" />
+              Power BI Sync
+            </button>
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] text-[#71717A] font-mono">
               Mode: <strong className="text-[#09090B] dark:text-[#FAFAFA] uppercase">{aiSettings.mode}</strong>
             </span>
@@ -144,6 +157,8 @@ export function App() {
 
           {activeSection === 'schema' && <SchemaProfilingView eda={eda} />}
 
+          {activeSection === 'glossary' && <BusinessGlossaryView />}
+
           {activeSection === 'payload' && (
             <PrivacyPayloadInspector refreshTrigger={lastQueryTs} />
           )}
@@ -157,6 +172,9 @@ export function App() {
         settings={aiSettings}
         onChange={setAiSettings}
       />
+
+      {/* Power BI Integration & Export Hub Modal */}
+      <PowerBiModal open={powerBiOpen} onClose={() => setPowerBiOpen(false)} />
     </div>
   );
 }

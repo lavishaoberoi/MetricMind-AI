@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Activity,
+  BookOpen,
   ChevronDown,
   Database,
   FileSpreadsheet,
@@ -16,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { EdaResponse } from '../types';
 
-export type NavSection = 'notebook' | 'anomalies' | 'schema' | 'payload';
+export type NavSection = 'notebook' | 'anomalies' | 'schema' | 'glossary' | 'payload';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -63,6 +64,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'schema',
       label: 'Data Explorer',
       icon: <Database className="w-4 h-4 shrink-0" />,
+    },
+    {
+      id: 'glossary',
+      label: 'Business Metrics',
+      icon: <BookOpen className="w-4 h-4 shrink-0" />,
     },
   ];
 

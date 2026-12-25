@@ -3,17 +3,32 @@
 from __future__ import annotations
 
 import os
+import time
 from typing import Any
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from anomaly_engine import investigate_anomaly_root_cause
 from db_engine import db_engine
+from glossary_store import (
+    add_glossary_term,
+    delete_glossary_term,
+    get_active_glossary_terms,
+    list_glossary_terms,
+    toggle_glossary_term,
+)
 from llm_router import build_executive_insight, generate_sql_plan, resolve_ai_config
+from powerbi_service import (
+    build_anomaly_tagged_dataframe,
+    generate_dax_measures,
+    generate_powerbi_push_script,
+)
 from privacy_guard import privacy_guard
+from verified_store import find_verified_match, list_verified_queries, save_verified_query
 
 load_dotenv()
 
@@ -28,12 +43,32 @@ app.add_middleware(
 )
 
 
+class ConversationTurn(BaseModel):
+    question: str
+    sql: str
+
+
 class QueryRequest(BaseModel):
     question: str
     ai_mode: str = "cloud"  # "cloud" | "byok" | "ollama"
     ai_provider: str = "auto"  # "auto" | "gemini" | "openai" | "ollama"
     ollama_url: str | None = None
     ollama_model: str | None = None
+    conversation_history: list[ConversationTurn] = []
+
+
+class GlossaryTermRequest(BaseModel):
+    term: str
+    formula: str
+    description: str = ""
+    sql_expression: str = ""
+
+
+class VerifyQueryRequest(BaseModel):
+    question: str
+    sql: str
+    chart: dict[str, Any]
+    insight: dict[str, str]
 
 
 class InvestigateRequest(BaseModel):
@@ -103,10 +138,33 @@ def run_nl_query(
         ollama_model=req.ollama_model,
     )
 
+    # 1. Check Verified Query Cache first (<5ms, 0ms LLM latency)
+    verified_hit = find_verified_match(req.question, schema_hash=db_engine.dataset_hash)
+    if verified_hit and not req.conversation_history:
+        exec_result = db_engine.execute_query(verified_hit["sql_query"])
+        return {
+            "question": req.question,
+            "sql": exec_result["sql"],
+            "attempts": 0,
+            "correction_log": [],
+            "provider_used": "verified_cache",
+            "mode": config.mode,
+            "verified": True,
+            "llm_latency_ms": 0,
+            "chart": verified_hit.get("chart_config", {"type": "bar"}),
+            "data": exec_result,
+            "insight": verified_hit.get("executive_summary", {}),
+        }
+
+    active_glossary = get_active_glossary_terms()
+    history_dicts = [t.model_dump() for t in req.conversation_history[-3:]]
+
     nl_bucket = db_engine._nl_cache.setdefault(db_engine.dataset_hash, {})
-    nl_key = (req.question.strip().lower(), config.mode, config.provider)
+    glossary_sig = ",".join(str(t.get("id")) for t in active_glossary)
+    history_sig = "|".join(t["sql"] for t in history_dicts)
+    nl_key = (req.question.strip().lower(), config.mode, f"{config.provider}:{glossary_sig}:{history_sig}")
+
     if nl_key in nl_bucket and not x_custom_api_key:
-        # Ensure privacy_guard still records the schema-only payload inspection log
         privacy_guard.prepare_llm_payload(
             df=db_engine.df,
             user_question=req.question,
@@ -118,6 +176,7 @@ def run_nl_query(
     error_history: list[str] = []
     last_plan: dict[str, Any] = {}
     exec_result: dict[str, Any] | None = None
+    llm_start = time.perf_counter()
 
     # 3-attempt SQL generation & self-correction loop
     for attempt in range(1, 4):
@@ -127,6 +186,8 @@ def run_nl_query(
                 question=req.question,
                 config=config,
                 error_history=error_history if error_history else None,
+                glossary_terms=active_glossary,
+                conversation_history=history_dicts,
             )
             last_plan = plan
             exec_result = db_engine.execute_query(plan["sql"])
@@ -142,6 +203,7 @@ def run_nl_query(
                     },
                 ) from exc
 
+    llm_latency_ms = round((time.perf_counter() - llm_start) * 1000, 1)
     assert exec_result is not None
     insight = build_executive_insight(
         question=req.question,
@@ -159,6 +221,8 @@ def run_nl_query(
         "correction_log": error_history,
         "provider_used": last_plan.get("provider_used", config.provider),
         "mode": config.mode,
+        "verified": False,
+        "llm_latency_ms": llm_latency_ms,
         "chart": {
             "type": last_plan.get("chart_type", "bar"),
             "x_col": last_plan.get("x_col"),
@@ -185,3 +249,89 @@ def get_anomalies(metric: str = "revenue", z_threshold: float = 2.5) -> dict[str
 @app.post("/api/anomalies/investigate")
 def investigate_anomaly(req: InvestigateRequest) -> dict[str, Any]:
     return investigate_anomaly_root_cause(db_engine.df, metric=req.metric, date_value=req.date)
+
+
+# --- Business Glossary (Semantic Layer) ---
+
+@app.get("/api/glossary")
+def get_glossary() -> list[dict[str, Any]]:
+    return list_glossary_terms()
+
+
+@app.post("/api/glossary")
+def create_glossary_term(req: GlossaryTermRequest) -> dict[str, Any]:
+    if not req.term.strip() or not req.formula.strip():
+        raise HTTPException(status_code=400, detail="Term and formula are required.")
+    return add_glossary_term(
+        term=req.term,
+        formula=req.formula,
+        description=req.description,
+        sql_expression=req.sql_expression,
+    )
+
+
+@app.post("/api/glossary/{term_id}/toggle")
+def toggle_glossary(term_id: str) -> dict[str, Any]:
+    updated = toggle_glossary_term(term_id)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Glossary term not found.")
+    return updated
+
+
+@app.delete("/api/glossary/{term_id}")
+def remove_glossary_term(term_id: str) -> dict[str, bool]:
+    deleted = delete_glossary_term(term_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Glossary term not found.")
+    return {"deleted": True}
+
+
+# --- Verified Query Cache (Self-Learning Trust Layer) ---
+
+@app.get("/api/verified-queries")
+def get_verified_queries() -> list[dict[str, Any]]:
+    return list_verified_queries()
+
+
+@app.post("/api/verified-queries")
+def verify_and_save_query(req: VerifyQueryRequest) -> dict[str, Any]:
+    return save_verified_query(
+        question=req.question,
+        schema_hash=db_engine.dataset_hash,
+        sql_query=req.sql,
+        chart_config=req.chart,
+        executive_summary=req.insight,
+    )
+
+
+# --- Power BI Integration & Export Hub ---
+
+@app.get("/api/powerbi/bundle")
+def get_powerbi_bundle() -> dict[str, Any]:
+    eda = db_engine.get_cached_eda()
+    primary_metric = eda["numeric_columns"][0] if eda.get("numeric_columns") else "revenue"
+    anomalies = db_engine.get_cached_anomalies(primary_metric, 2.5)
+    glossary = get_active_glossary_terms()
+    return {
+        "dataset_name": db_engine.dataset_name,
+        "row_count": len(db_engine.df),
+        "push_script": generate_powerbi_push_script(db_engine.df, db_engine.dataset_name),
+        "dax_measures": generate_dax_measures(glossary),
+        "kpis": eda.get("kpis", []),
+        "anomalies": anomalies.get("anomalies", [])[:5],
+        "anomaly_metric": primary_metric,
+    }
+
+
+@app.get("/api/powerbi/export-csv")
+def export_powerbi_csv() -> Response:
+    eda = db_engine.get_cached_eda()
+    primary_metric = eda["numeric_columns"][0] if eda.get("numeric_columns") else "revenue"
+    anomalies = db_engine.get_cached_anomalies(primary_metric, 2.5)
+    tagged_df = build_anomaly_tagged_dataframe(db_engine.df, anomalies)
+    csv_bytes = tagged_df.to_csv(index=False).encode("utf-8")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="metricmind_powerbi_export.csv"'},
+    )

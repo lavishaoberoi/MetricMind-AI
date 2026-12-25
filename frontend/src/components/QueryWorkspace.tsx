@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -7,10 +8,12 @@ import {
   Command,
   CornerDownLeft,
   Loader2,
+  RotateCcw,
+  ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { runNlQuery } from '../api';
-import type { AISettings, QueryResponse } from '../types';
+import { runNlQuery, verifyAndSaveMetric } from '../api';
+import type { AISettings, ConversationTurn, QueryResponse } from '../types';
 import { DynamicChart } from './DynamicChart';
 import { ExecutiveCard } from './ExecutiveCard';
 
@@ -38,6 +41,8 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<QueryResponse[]>([]);
+  const [conversationContext, setConversationContext] = useState<ConversationTurn[]>([]);
+  const [verifiedMap, setVerifiedMap] = useState<Record<number, boolean>>({});
   const [openSqlMap, setOpenSqlMap] = useState<Record<number, boolean>>({});
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -62,8 +67,11 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setQuestion('');
     setError(null);
     try {
-      const res = await runNlQuery(trimmed, aiSettings);
+      const res = await runNlQuery(trimmed, aiSettings, conversationContext);
       setHistory((prev) => [res, ...prev]);
+      setConversationContext((prev) =>
+        [...prev, { question: trimmed, sql: res.sql }].slice(-3)
+      );
       onQueryExecuted();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to execute query');
@@ -73,8 +81,32 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     }
   };
 
+  const handleVerifySave = async (idx: number, item: QueryResponse) => {
+    await verifyAndSaveMetric(item);
+    setVerifiedMap((prev) => ({ ...prev, [idx]: true }));
+  };
+
   return (
     <div className="relative space-y-5">
+      {/* Notebook Thread Context Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="px-2.5 py-1 rounded-full border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] font-mono text-[11px] text-[#71717A] tabular-nums">
+            Context: <strong className="text-[#09090B] dark:text-[#FAFAFA]">{conversationContext.length}/3 turns</strong>
+          </span>
+        </div>
+        {conversationContext.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setConversationContext([])}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer"
+          >
+            <RotateCcw className="w-3 h-3" />
+            New Thread / Clear Context
+          </button>
+        )}
+      </div>
+
       {error && (
         <div className="rounded-xl bg-[#FCE7F3] dark:bg-[#F472B6]/15 border border-[#F472B6]/40 px-4 py-2.5 text-xs font-medium text-[#9D174D] dark:text-[#F472B6]">
           {error}
@@ -156,6 +188,12 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                         <CheckCircle2 className="w-3 h-3" />
                         {item.data.row_count} rows · {item.data.execution_ms} ms
                       </span>
+                      {item.verified && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15] border border-[#FACC15]/50">
+                          <ShieldCheck className="w-3 h-3" />
+                          Verified Metric (0ms LLM Latency)
+                        </span>
+                      )}
                       <span className="text-[11px] font-mono text-[#71717A]">
                         {item.provider_used} · {item.attempts}/3 attempts
                       </span>
@@ -165,22 +203,38 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     </h3>
                   </div>
 
-                  {/* Collapsible SQL & Execution Metadata Toggle */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenSqlMap((prev) => ({ ...prev, [idx]: !prev[idx] }))
-                    }
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30 transition-colors cursor-pointer"
-                  >
-                    <Code2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
-                    SQL & Execution Metadata
-                    {sqlOpen ? (
-                      <ChevronUp className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    )}
-                  </button>
+                  {/* Verify & Save + Collapsible SQL */}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleVerifySave(idx, item)}
+                      disabled={!!verifiedMap[idx] || !!item.verified}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        verifiedMap[idx] || item.verified
+                          ? 'bg-[#FEF9C3] text-[#854D0E] border-[#FACC15]/60 dark:bg-[#FACC15]/15 dark:text-[#FACC15] dark:border-[#FACC15]/30'
+                          : 'bg-white dark:bg-[#09090B] border-[#E4E4E7] dark:border-white/[0.08] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30'
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      {verifiedMap[idx] || item.verified ? 'Verified & Saved' : 'Verify & Save Metric'}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenSqlMap((prev) => ({ ...prev, [idx]: !prev[idx] }))
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30 transition-colors cursor-pointer"
+                    >
+                      <Code2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
+                      SQL & Execution Metadata
+                      {sqlOpen ? (
+                        <ChevronUp className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {sqlOpen && (
