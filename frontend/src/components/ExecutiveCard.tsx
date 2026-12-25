@@ -12,41 +12,41 @@ export const ExecutiveCard: React.FC<ExecutiveCardProps> = ({
   title = 'Executive Recommendation',
 }) => {
   return (
-    <div className="glass-card rounded-2xl border border-indigo-200/70 dark:border-indigo-500/20 bg-gradient-to-br from-indigo-50/70 via-white/80 to-slate-50/70 dark:from-indigo-950/30 dark:via-slate-900/80 dark:to-slate-900/70 p-4 shadow-sm">
+    <div className="rounded-xl border border-[#FACC15]/60 dark:border-[#FACC15]/30 bg-[#FEF9C3]/75 dark:bg-[#FACC15]/[0.08] p-4">
       <div className="flex items-center gap-2 mb-3">
-        <span className="w-2 h-2 rounded-full bg-indigo-500" />
-        <h4 className="text-xs font-semibold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+        <span className="w-2 h-2 rounded-full bg-[#FACC15]" />
+        <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#854D0E] dark:text-[#FACC15]">
           {title}
         </h4>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="rounded-xl p-3 bg-white/80 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 mb-1">
+        <div className="rounded-lg p-3 bg-white/90 dark:bg-[#09090B]/70 border border-[#E4E4E7] dark:border-white/[0.08]">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0284C7] dark:text-[#38BDF8] mb-1">
             <Eye className="w-3.5 h-3.5" />
             Observation
           </div>
-          <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          <p className="text-xs leading-relaxed text-[#09090B] dark:text-[#FAFAFA]">
             {insight.observation}
           </p>
         </div>
 
-        <div className="rounded-xl p-3 bg-white/80 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 mb-1">
+        <div className="rounded-lg p-3 bg-white/90 dark:bg-[#09090B]/70 border border-[#E4E4E7] dark:border-white/[0.08]">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#9D174D] dark:text-[#F472B6] mb-1">
             <Lightbulb className="w-3.5 h-3.5" />
             Root Cause Hypothesis
           </div>
-          <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          <p className="text-xs leading-relaxed text-[#09090B] dark:text-[#FAFAFA]">
             {insight.root_cause_hypothesis}
           </p>
         </div>
 
-        <div className="rounded-xl p-3 bg-white/80 dark:bg-slate-950/50 border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-1">
+        <div className="rounded-lg p-3 bg-white/90 dark:bg-[#09090B]/70 border border-[#E4E4E7] dark:border-white/[0.08]">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#854D0E] dark:text-[#FACC15] mb-1">
             <Target className="w-3.5 h-3.5" />
             Recommended Action
           </div>
-          <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+          <p className="text-xs leading-relaxed text-[#09090B] dark:text-[#FAFAFA]">
             {insight.recommended_action}
           </p>
         </div>

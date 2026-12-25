@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import re
 import time
@@ -77,7 +78,12 @@ class DuckDBEngine:
         self.conn = duckdb.connect(database=":memory:")
         self.table_name = "business_data"
         self.dataset_name = "sample_business_data.csv"
+        self.dataset_hash = ""
         self.df: pd.DataFrame = pd.DataFrame()
+        self._eda_cache: dict[str, dict[str, Any]] = {}
+        self._anomaly_cache: dict[str, dict[tuple[str, float], dict[str, Any]]] = {}
+        self._sql_cache: dict[str, dict[tuple[str, int], dict[str, Any]]] = {}
+        self._nl_cache: dict[str, dict[tuple[str, str, str], dict[str, Any]]] = {}
         self.load_sample_data()
 
     def load_sample_data(self) -> pd.DataFrame:
@@ -117,11 +123,67 @@ class DuckDBEngine:
         self.df = df
         self.dataset_name = dataset_name
         self.conn.register(self.table_name, self.df)
+
+        # Compute deterministic dataset hash for in-memory caching
+        row_hashes = pd.util.hash_pandas_object(self.df, index=False).to_numpy().tobytes()
+        hasher = hashlib.sha256()
+        hasher.update(dataset_name.encode("utf-8"))
+        hasher.update(str(self.df.shape).encode("utf-8"))
+        hasher.update(",".join(self.df.columns).encode("utf-8"))
+        hasher.update(row_hashes)
+        self.dataset_hash = hasher.hexdigest()[:16]
+
+        self._precompute_caches()
         return self.df
 
+    def _precompute_caches(self) -> None:
+        """Pre-compute EDA and anomaly detection across all numeric metrics on load."""
+        from anomaly_engine import detect_anomalies
+        from eda_engine import run_automated_eda
+
+        h = self.dataset_hash
+        if h not in self._eda_cache:
+            self._eda_cache[h] = run_automated_eda(self.df, self.dataset_name)
+
+        anom_bucket = self._anomaly_cache.setdefault(h, {})
+        numeric_cols = self._eda_cache[h].get("numeric_columns", [])
+        for metric in numeric_cols:
+            key = (str(metric), 2.5)
+            if key not in anom_bucket:
+                try:
+                    anom_bucket[key] = detect_anomalies(self.df, metric=str(metric), z_threshold=2.5)
+                except Exception:
+                    pass
+
+        self._sql_cache.setdefault(h, {})
+        self._nl_cache.setdefault(h, {})
+
+    def get_cached_eda(self) -> dict[str, Any]:
+        """Return pre-computed EDA stats in <1ms."""
+        if self.dataset_hash not in self._eda_cache:
+            self._precompute_caches()
+        return self._eda_cache[self.dataset_hash]
+
+    def get_cached_anomalies(self, metric: str, z_threshold: float = 2.5) -> dict[str, Any]:
+        """Return pre-computed anomaly detection results in <1ms."""
+        from anomaly_engine import detect_anomalies
+
+        bucket = self._anomaly_cache.setdefault(self.dataset_hash, {})
+        key = (metric, round(float(z_threshold), 2))
+        if key not in bucket:
+            bucket[key] = detect_anomalies(self.df, metric=metric, z_threshold=z_threshold)
+        return bucket[key]
+
     def execute_query(self, sql: str, limit: int = MAX_RESULT_ROWS) -> dict[str, Any]:
-        """Validate and execute a read-only SQL query against DuckDB."""
+        """Validate and execute a read-only SQL query against DuckDB (with caching)."""
         safe_sql = validate_readonly_sql(sql)
+        sql_bucket = self._sql_cache.setdefault(self.dataset_hash, {})
+        cache_key = (safe_sql, limit)
+        if cache_key in sql_bucket:
+            cached = dict(sql_bucket[cache_key])
+            cached["cached"] = True
+            return cached
+
         start = time.perf_counter()
         rel = self.conn.execute(safe_sql)
         result_df = rel.fetchdf()
@@ -138,14 +200,17 @@ class DuckDBEngine:
                 clean_df[col] = clean_df[col].dt.strftime("%Y-%m-%d")
 
         rows = clean_df.to_dict(orient="records")
-        return {
+        result = {
             "sql": safe_sql,
             "columns": [str(c) for c in clean_df.columns],
             "rows": rows,
             "row_count": len(rows),
             "truncated": truncated,
             "execution_ms": elapsed_ms,
+            "cached": False,
         }
+        sql_bucket[cache_key] = result
+        return result
 
 
 db_engine = DuckDBEngine()

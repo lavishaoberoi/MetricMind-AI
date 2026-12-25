@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Plotly from 'plotly.js-dist-min';
 import { Activity, AlertTriangle, Loader2, Search } from 'lucide-react';
 import { fetchAnomalies, investigateAnomaly } from '../api';
@@ -7,172 +7,239 @@ import { ExecutiveCard } from './ExecutiveCard';
 
 interface AnomalyTabProps {
   numericColumns: string[];
+  datasetName?: string;
   isDark: boolean;
 }
 
-export const AnomalyTab: React.FC<AnomalyTabProps> = ({ numericColumns, isDark }) => {
-  const defaultMetric = numericColumns.includes('revenue')
-    ? 'revenue'
-    : numericColumns[0] || 'revenue';
-  const [metric, setMetric] = useState(defaultMetric);
-  const [data, setData] = useState<AnomalyResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [investigatingId, setInvestigatingId] = useState<string | null>(null);
-  const [investigation, setInvestigation] = useState<RootCauseResponse | null>(null);
-  const chartRef = useRef<HTMLDivElement | null>(null);
+export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
+  ({ numericColumns, datasetName = 'default', isDark }) => {
+    const defaultMetric = numericColumns.includes('revenue')
+      ? 'revenue'
+      : numericColumns[0] || 'revenue';
+    const [metric, setMetric] = useState(defaultMetric);
+    const [anomalyCache, setAnomalyCache] = useState<Record<string, AnomalyResponse>>({});
+    const [loading, setLoading] = useState(false);
+    const [investigatingId, setInvestigatingId] = useState<string | null>(null);
+    const [investigation, setInvestigation] = useState<RootCauseResponse | null>(null);
+    const chartRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    if (numericColumns.length && !numericColumns.includes(metric)) {
-      setMetric(defaultMetric);
-    }
-  }, [numericColumns, defaultMetric, metric]);
+    const selectableMetrics = useMemo(() => {
+      const quick = ['revenue', 'refunds', 'churn', 'cac'].filter((m) =>
+        numericColumns.includes(m)
+      );
+      return quick.length ? quick : numericColumns;
+    }, [numericColumns]);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setInvestigation(null);
-    fetchAnomalies(metric, 2.5)
-      .then((res) => {
-        if (active) setData(res);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
+    useEffect(() => {
+      if (numericColumns.length && !numericColumns.includes(metric)) {
+        setMetric(defaultMetric);
+      }
+    }, [numericColumns, defaultMetric, metric]);
+
+    // Prefetch all selectable metrics for current dataset so switching is instant (0ms spinner)
+    useEffect(() => {
+      let active = true;
+      setInvestigation(null);
+
+      const loadAll = async () => {
+        const activeKey = `${datasetName}:${metric}`;
+        if (!anomalyCache[activeKey]) {
+          setLoading(true);
+        }
+
+        try {
+          const activeRes = anomalyCache[activeKey]
+            ? anomalyCache[activeKey]
+            : await fetchAnomalies(metric, 2.5);
+          if (active) {
+            setAnomalyCache((prev) => ({ ...prev, [activeKey]: activeRes }));
+            setLoading(false);
+          }
+
+          // Background warm remaining metrics
+          const others = selectableMetrics.filter((m) => m !== metric);
+          await Promise.all(
+            others.map(async (m) => {
+              const key = `${datasetName}:${m}`;
+              if (!anomalyCache[key]) {
+                const res = await fetchAnomalies(m, 2.5);
+                if (active) {
+                  setAnomalyCache((prev) => ({ ...prev, [key]: res }));
+                }
+              }
+            })
+          );
+        } finally {
+          if (active) setLoading(false);
+        }
+      };
+
+      loadAll();
+      return () => {
+        active = false;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [datasetName, selectableMetrics.join(',')]);
+
+    const handleSelectMetric = async (nextMetric: string) => {
+      setMetric(nextMetric);
+      setInvestigation(null);
+      const key = `${datasetName}:${nextMetric}`;
+      if (!anomalyCache[key]) {
+        setLoading(true);
+        try {
+          const res = await fetchAnomalies(nextMetric, 2.5);
+          setAnomalyCache((prev) => ({ ...prev, [key]: res }));
+        } finally {
+          setLoading(false);
+        }
+      }
     };
-  }, [metric]);
 
-  useEffect(() => {
-    const el = chartRef.current;
-    if (!el || !data || !data.series.length) return;
+    const data = anomalyCache[`${datasetName}:${metric}`] || null;
 
-    const textColor = isDark ? '#cbd5e1' : '#334155';
-    const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.15)';
+    // Smooth in-place Plotly.react() update without unmounting/purging on metric switch
+    useEffect(() => {
+      const el = chartRef.current;
+      if (!el || !data || !data.series.length) return;
 
-    const normalDates = data.series.map((p) => p.date);
-    const actualVals = data.series.map((p) => p.value);
-    const expectedVals = data.series.map((p) => p.expected);
+      const textColor = isDark ? '#A1A1AA' : '#71717A';
+      const gridColor = isDark ? 'rgba(255, 255, 255, 0.07)' : '#E4E4E7';
 
-    const anomalyPoints = data.series.filter((p) => p.is_anomaly);
+      const normalDates = data.series.map((p) => p.date);
+      const actualVals = data.series.map((p) => p.value);
+      const expectedVals = data.series.map((p) => p.expected);
+      const anomalyPoints = data.series.filter((p) => p.is_anomaly);
 
-    const traces = [
-      {
-        type: 'scatter',
-        mode: 'lines',
-        name: 'Rolling Baseline',
-        x: normalDates,
-        y: expectedVals,
-        line: { color: '#94a3b8', width: 1.5, dash: 'dot' },
-      },
-      {
-        type: 'scatter',
-        mode: 'lines',
-        name: metric.replace(/_/g, ' '),
-        x: normalDates,
-        y: actualVals,
-        line: { color: '#6366f1', width: 2 },
-      },
-      {
-        type: 'scatter',
-        mode: 'markers',
-        name: 'Flagged Anomaly (>2.5σ / IForest)',
-        x: anomalyPoints.map((p) => p.date),
-        y: anomalyPoints.map((p) => p.value),
-        text: anomalyPoints.map((p) => `Z=${p.z_score}σ (${p.direction})`),
-        marker: {
-          color: anomalyPoints.map((p) => (p.direction === 'spike' ? '#f59e0b' : '#f43f5e')),
-          size: 11,
-          symbol: 'diamond',
-          line: { width: 1.5, color: '#ffffff' },
+      const traces = [
+        {
+          type: 'scatter',
+          mode: 'lines',
+          name: 'Rolling Baseline',
+          x: normalDates,
+          y: expectedVals,
+          line: { color: textColor, width: 1.2, dash: 'dot' },
         },
-      },
-    ];
+        {
+          type: 'scatter',
+          mode: 'lines',
+          name: metric.replace(/_/g, ' '),
+          x: normalDates,
+          y: actualVals,
+          line: { color: '#38BDF8', width: 1.75, shape: 'spline' },
+        },
+        {
+          type: 'scatter',
+          mode: 'markers',
+          name: 'Anomaly (>2.5σ / IForest)',
+          x: anomalyPoints.map((p) => p.date),
+          y: anomalyPoints.map((p) => p.value),
+          text: anomalyPoints.map((p) => `Z=${p.z_score}σ (${p.direction})`),
+          marker: {
+            color: anomalyPoints.map((p) => (p.direction === 'spike' ? '#FACC15' : '#F472B6')),
+            size: 10,
+            symbol: 'diamond',
+            line: { width: 1.5, color: isDark ? '#09090B' : '#FFFFFF' },
+          },
+        },
+      ];
 
-    Plotly.react(
-      el,
-      traces,
-      {
-        paper_bgcolor: 'rgba(0,0,0,0)',
-        plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { family: 'Inter, sans-serif', color: textColor, size: 12 },
-        margin: { t: 24, r: 20, b: 48, l: 64 },
-        legend: { orientation: 'h', y: 1.12 },
-        xaxis: { gridcolor: gridColor, automargin: true },
-        yaxis: { title: metric.replace(/_/g, ' '), gridcolor: gridColor, automargin: true },
-      },
-      { responsive: true, displayModeBar: false }
-    );
+      Plotly.react(
+        el,
+        traces,
+        {
+          paper_bgcolor: 'rgba(0,0,0,0)',
+          plot_bgcolor: 'rgba(0,0,0,0)',
+          font: { family: 'Inter, sans-serif', color: textColor, size: 11 },
+          margin: { t: 20, r: 16, b: 46, l: 58 },
+          legend: { orientation: 'h', y: 1.12 },
+          xaxis: { gridcolor: gridColor, griddash: 'dot', automargin: true },
+          yaxis: {
+            title: { text: metric.replace(/_/g, ' '), font: { size: 11, color: textColor } },
+            gridcolor: gridColor,
+            griddash: 'dot',
+            automargin: true,
+          },
+          hoverlabel: {
+            bgcolor: isDark ? '#121215' : '#09090B',
+            bordercolor: '#F472B6',
+            font: { family: 'Inter, sans-serif', color: '#FAFAFA', size: 12 },
+          },
+        },
+        { responsive: true, displayModeBar: false }
+      );
+    }, [data, metric, isDark]);
 
-    return () => {
-      Plotly.purge(el);
+    // Purge Plotly only on unmount
+    useEffect(() => {
+      const el = chartRef.current;
+      return () => {
+        if (el) Plotly.purge(el);
+      };
+    }, []);
+
+    const handleInvestigate = async (id: string, date: string) => {
+      setInvestigatingId(id);
+      try {
+        const res = await investigateAnomaly(metric, date);
+        setInvestigation(res);
+      } finally {
+        setInvestigatingId(null);
+      }
     };
-  }, [data, metric, isDark]);
 
-  const handleInvestigate = async (id: string, date: string) => {
-    setInvestigatingId(id);
-    try {
-      const res = await investigateAnomaly(metric, date);
-      setInvestigation(res);
-    } finally {
-      setInvestigatingId(null);
-    }
-  };
+    return (
+      <div className="space-y-5">
+        {/* Header & Metric Selector */}
+        <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#FCE7F3] dark:bg-[#F472B6]/15 text-[#9D174D] dark:text-[#F472B6] flex items-center justify-center">
+              <Activity className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+                IsolationForest + Z-Score (&gt; 2.5σ) Anomaly Monitor
+              </h3>
+              <p className="text-xs text-[#71717A]">
+                Pre-computed across all metrics for instant switching and root-cause drilldown.
+              </p>
+            </div>
+          </div>
 
-  const quickMetrics = ['revenue', 'refunds', 'churn', 'cac'].filter((m) =>
-    numericColumns.includes(m)
-  );
-  const selectableMetrics = quickMetrics.length ? quickMetrics : numericColumns;
-
-  return (
-    <div className="space-y-5">
-      {/* Controls */}
-      <div className="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-2.5">
-          <Activity className="w-5 h-5 text-amber-500" />
-          <div>
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              IsolationForest + Z-Score (&gt; 2.5σ) Anomaly Detection
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Automatically flags statistical spikes and drops across time-series metrics.
-            </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {selectableMetrics.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => handleSelectMetric(m)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors cursor-pointer ${
+                  metric === m
+                    ? 'bg-[#09090B] text-[#FFFFFF] dark:bg-[#FAFAFA] dark:text-[#09090B]'
+                    : 'bg-[#F8F9FA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-white/[0.08] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                {m.replace(/_/g, ' ')}
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          {selectableMetrics.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMetric(m)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold capitalize transition-colors cursor-pointer ${
-                metric === m
-                  ? 'bg-indigo-600 text-white shadow-sm'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-              }`}
-            >
-              {m.replace(/_/g, ' ')}
-            </button>
-          ))}
+        {/* Time-Series Chart */}
+        <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-4 relative">
+          {loading && !data && (
+            <div className="h-[320px] flex items-center justify-center text-xs text-[#71717A] gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Loading pre-computed anomaly scan...
+            </div>
+          )}
+          <div
+            ref={chartRef}
+            className={`w-full h-[320px] ${loading && !data ? 'hidden' : ''}`}
+          />
         </div>
-      </div>
 
-      {/* Time-Series Chart */}
-      <div className="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-4">
-        {loading ? (
-          <div className="h-[340px] flex items-center justify-center text-xs text-slate-500 gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            Running IsolationForest & Z-score scan...
-          </div>
-        ) : (
-          <div ref={chartRef} className="w-full h-[340px]" />
-        )}
-      </div>
-
-      {/* Root Cause Investigation Result */}
-      {investigation && (
-        <div className="space-y-3">
+        {/* Root Cause Investigation Result */}
+        {investigation && (
           <ExecutiveCard
             insight={{
               observation: investigation.observation,
@@ -181,89 +248,89 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = ({ numericColumns, isDark }
             }}
             title={`Root Cause Investigation — ${investigation.date} (${investigation.metric})`}
           />
-        </div>
-      )}
+        )}
 
-      {/* Flagged Anomalies Table */}
-      {data && (
-        <div className="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
-              Flagged Anomalies ({data.summary.anomaly_count})
-            </h4>
-          </div>
-
-          {data.anomalies.length === 0 ? (
-            <p className="text-xs text-slate-500 py-4 text-center">
-              No anomalies exceeded the {data.z_threshold}σ / IsolationForest threshold for {metric}.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                    <th className="py-2 pr-3 font-medium">Date</th>
-                    <th className="py-2 pr-3 font-medium">Actual</th>
-                    <th className="py-2 pr-3 font-medium">Expected</th>
-                    <th className="py-2 pr-3 font-medium">Z-Score</th>
-                    <th className="py-2 pr-3 font-medium">Deviation</th>
-                    <th className="py-2 pr-3 font-medium">Method</th>
-                    <th className="py-2 text-right font-medium">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                  {data.anomalies.map((anom) => (
-                    <tr key={anom.id} className="text-slate-700 dark:text-slate-300">
-                      <td className="py-2.5 pr-3 font-mono font-medium">{anom.date}</td>
-                      <td className="py-2.5 pr-3 font-mono">{anom.value.toLocaleString()}</td>
-                      <td className="py-2.5 pr-3 font-mono text-slate-500">
-                        {anom.expected_value.toLocaleString()}
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono font-semibold">
-                        <span
-                          className={
-                            anom.direction === 'spike'
-                              ? 'text-amber-600 dark:text-amber-400'
-                              : 'text-rose-600 dark:text-rose-400'
-                          }
-                        >
-                          {anom.z_score > 0 ? '+' : ''}
-                          {anom.z_score}σ
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {anom.deviation_pct > 0 ? '+' : ''}
-                        {anom.deviation_pct}%
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px]">
-                          {anom.detection_method}
-                        </span>
-                      </td>
-                      <td className="py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleInvestigate(anom.id, anom.date)}
-                          disabled={investigatingId === anom.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer"
-                        >
-                          {investigatingId === anom.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Search className="w-3.5 h-3.5" />
-                          )}
-                          Investigate Root Cause
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        {/* Flagged Anomalies Table */}
+        {data && (
+          <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A] flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-[#9D174D] dark:text-[#F472B6]" />
+                Flagged Anomalies ({data.summary.anomaly_count})
+              </h4>
             </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-};
+
+            {data.anomalies.length === 0 ? (
+              <p className="text-xs text-[#71717A] py-4 text-center">
+                No anomalies exceeded the {data.z_threshold}σ / IsolationForest threshold for {metric}.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left border-collapse tabular-nums">
+                  <thead>
+                    <tr className="border-b border-[#E4E4E7] dark:border-white/[0.08] text-[#71717A]">
+                      <th className="py-2 pr-3 font-medium">Date</th>
+                      <th className="py-2 pr-3 font-medium">Actual</th>
+                      <th className="py-2 pr-3 font-medium">Expected</th>
+                      <th className="py-2 pr-3 font-medium">Z-Score</th>
+                      <th className="py-2 pr-3 font-medium">Deviation</th>
+                      <th className="py-2 pr-3 font-medium">Method</th>
+                      <th className="py-2 text-right font-medium">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4E4E7] dark:divide-white/[0.06]">
+                    {data.anomalies.map((anom) => (
+                      <tr key={anom.id} className="text-[#09090B] dark:text-[#FAFAFA]">
+                        <td className="py-2.5 pr-3 font-mono font-medium">{anom.date}</td>
+                        <td className="py-2.5 pr-3 font-mono">{anom.value.toLocaleString()}</td>
+                        <td className="py-2.5 pr-3 font-mono text-[#71717A]">
+                          {anom.expected_value.toLocaleString()}
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono">
+                          <span
+                            className={`px-1.5 py-0.5 rounded font-semibold ${
+                              anom.direction === 'spike'
+                                ? 'bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15]'
+                                : 'bg-[#FCE7F3] text-[#9D174D] dark:bg-[#F472B6]/15 dark:text-[#F472B6]'
+                            }`}
+                          >
+                            {anom.z_score > 0 ? '+' : ''}
+                            {anom.z_score}σ
+                          </span>
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono">
+                          {anom.deviation_pct > 0 ? '+' : ''}
+                          {anom.deviation_pct}%
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <span className="px-2 py-0.5 rounded-md bg-[#F8F9FA] dark:bg-white/[0.06] border border-[#E4E4E7] dark:border-white/[0.08] text-[11px]">
+                            {anom.detection_method}
+                          </span>
+                        </td>
+                        <td className="py-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleInvestigate(anom.id, anom.date)}
+                            disabled={investigatingId === anom.id}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#09090B] text-[#FFFFFF] hover:bg-[#09090B]/90 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#FAFAFA]/90 transition-colors cursor-pointer"
+                          >
+                            {investigatingId === anom.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Search className="w-3 h-3" />
+                            )}
+                            Investigate Root Cause
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+);

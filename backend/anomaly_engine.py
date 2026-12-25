@@ -12,10 +12,17 @@ except (ImportError, OSError):
     class IsolationForest:  # type: ignore
         """Pure-NumPy IsolationForest fallback when native sklearn DLLs are blocked."""
 
-        def __init__(self, contamination: float = 0.04, n_estimators: int = 100, random_state: int = 42) -> None:
+        def __init__(
+            self,
+            contamination: float = 0.04,
+            n_estimators: int = 100,
+            random_state: int = 42,
+            n_jobs: int = -1,
+        ) -> None:
             self.contamination = contamination
             self.n_estimators = n_estimators
             self.random_state = random_state
+            self.n_jobs = n_jobs
 
         @staticmethod
         def _c_factor(n: int) -> float:
@@ -116,7 +123,11 @@ def detect_anomalies(
 
     # IsolationForest on [value, z_score, delta_from_rolling]
     features = np.column_stack([values, z_scores, values - rolling_mean.to_numpy()])
-    iso = IsolationForest(contamination=min(max(contamination, 0.01), 0.2), random_state=42)
+    iso = IsolationForest(
+        contamination=min(max(contamination, 0.01), 0.2),
+        random_state=42,
+        n_jobs=-1,
+    )
     iso_preds = iso.fit_predict(features)  # -1 = anomaly, 1 = normal
 
     series_out: list[dict[str, Any]] = []

@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Code2,
-  Loader2,
-  Send,
-  Sparkles,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Code2,
+  Command,
+  CornerDownLeft,
+  Loader2,
+  Sparkles,
 } from 'lucide-react';
 import { runNlQuery } from '../api';
 import type { AISettings, QueryResponse } from '../types';
@@ -21,9 +22,9 @@ interface QueryWorkspaceProps {
 
 const SUGGESTED_QUESTIONS = [
   'Show total revenue by region',
-  'What is the monthly revenue trend over time?',
-  'Compare average churn by product category',
-  'Show revenue heatmap by region and channel',
+  'Monthly revenue trend over time',
+  'Average churn by product category',
+  'Revenue heatmap by region and channel',
   'Compare CAC vs revenue across channels',
 ];
 
@@ -34,136 +35,146 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 }) => {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<QueryResponse[]>([]);
   const [openSqlMap, setOpenSqlMap] = useState<Record<number, boolean>>({});
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  // Cmd+K / Ctrl+K focus shortcut
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
   const submitQuery = async (qText: string) => {
     const trimmed = qText.trim();
     if (!trimmed || loading) return;
 
     setLoading(true);
+    setPendingQuestion(trimmed);
+    setQuestion('');
     setError(null);
     try {
       const res = await runNlQuery(trimmed, aiSettings);
       setHistory((prev) => [res, ...prev]);
-      setQuestion('');
       onQueryExecuted();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to execute query');
     } finally {
+      setPendingQuestion(null);
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-5">
-      {/* Conversational Prompt Bar */}
-      <div className="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/75 p-4 shadow-sm">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submitQuery(question);
-          }}
-          className="flex flex-col sm:flex-row gap-3"
-        >
-          <div className="relative flex-1">
-            <Sparkles className="w-4 h-4 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a business question in plain English (e.g., 'Show total revenue by region')..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading || !question.trim()}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white shadow-sm transition-colors cursor-pointer"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            Run Analysis
-          </button>
-        </form>
-
-        {/* Suggested Prompts */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-medium text-slate-400 uppercase tracking-wider">
-            Quick Prompts:
-          </span>
-          {SUGGESTED_QUESTIONS.map((sq) => (
-            <button
-              key={sq}
-              type="button"
-              onClick={() => submitQuery(sq)}
-              className="text-xs px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/50 text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 border border-transparent hover:border-indigo-300/50 transition-colors cursor-pointer"
-            >
-              {sq}
-            </button>
-          ))}
+    <div className="relative space-y-5">
+      {error && (
+        <div className="rounded-xl bg-[#FCE7F3] dark:bg-[#F472B6]/15 border border-[#F472B6]/40 px-4 py-2.5 text-xs font-medium text-[#9D174D] dark:text-[#F472B6]">
+          {error}
         </div>
+      )}
 
-        {error && (
-          <div className="mt-3 rounded-xl bg-rose-500/10 border border-rose-500/30 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">
-            {error}
+      {/* Hex-Style Analytical Notebook Cells */}
+      {pendingQuestion && (
+        <article className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] border-l-[3px] border-l-[#38BDF8] bg-white dark:bg-[#121215] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#F8F9FA] dark:bg-white/[0.06] text-[#71717A] border border-[#E4E4E7] dark:border-white/[0.08]">
+                  CELL {history.length + 1}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Translating to DuckDB SQL...
+                </span>
+              </div>
+              <h3 className="text-base font-semibold tracking-tight text-[#09090B] dark:text-[#FAFAFA]">
+                {pendingQuestion}
+              </h3>
+            </div>
           </div>
-        )}
-      </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="h-16 rounded-lg bg-[#FEF9C3]/60 dark:bg-[#FACC15]/10 animate-pulse" />
+            <div className="h-16 rounded-lg bg-[#FEF9C3]/60 dark:bg-[#FACC15]/10 animate-pulse" />
+            <div className="h-16 rounded-lg bg-[#FEF9C3]/60 dark:bg-[#FACC15]/10 animate-pulse" />
+          </div>
+          <div className="h-56 rounded-xl bg-[#F8F9FA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-white/[0.08] animate-pulse" />
+        </article>
+      )}
 
-      {/* Results Stream */}
-      {history.length === 0 ? (
-        <div className="glass-card rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-10 text-center">
-          <Sparkles className="w-8 h-8 text-indigo-500 mx-auto mb-3 opacity-80" />
-          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-            Ask anything about your business data
+      {history.length === 0 && !pendingQuestion ? (
+        <div className="rounded-xl border border-dashed border-[#E4E4E7] dark:border-white/[0.1] bg-white dark:bg-[#121215] p-10 text-center">
+          <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center mx-auto mb-3">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <h3 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+            Interactive Analytics Notebook
           </h3>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            MetricMind translates your question into a read-only DuckDB SQL query using schema-only
-            metadata (Zero-Row Exposure), auto-generates an interactive chart, and delivers an
-            executive recommendation.
+          <p className="mt-1 text-xs text-[#71717A] max-w-md mx-auto leading-relaxed">
+            MetricMind translates plain-English questions into read-only DuckDB SQL using
+            schema-only metadata (Zero-Row Exposure), renders interactive charts, and generates
+            executive recommendations.
           </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {SUGGESTED_QUESTIONS.map((sq) => (
+              <button
+                key={sq}
+                type="button"
+                onClick={() => submitQuery(sq)}
+                className="text-xs px-3 py-1.5 rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-[#38BDF8] transition-colors cursor-pointer"
+              >
+                {sq}
+              </button>
+            ))}
+          </div>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {history.map((item, idx) => {
             const sqlOpen = !!openSqlMap[idx];
+            const cellNumber = history.length - idx;
             return (
               <article
                 key={idx}
-                className="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-5 space-y-4 shadow-sm"
+                className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] border-l-[3px] border-l-[#38BDF8] bg-white dark:bg-[#121215] p-5 space-y-4"
               >
-                {/* Header + View Generated SQL Badge */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                {/* Notebook Cell Header */}
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h3 className="text-base font-semibold text-slate-900 dark:text-white">
-                      {item.question}
-                    </h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        {item.data.row_count} rows in {item.data.execution_ms} ms
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#F8F9FA] dark:bg-white/[0.06] text-[#71717A] border border-[#E4E4E7] dark:border-white/[0.08]">
+                        CELL {cellNumber}
                       </span>
-                      <span>·</span>
-                      <span>
-                        Provider: <strong className="uppercase">{item.provider_used}</strong>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] tabular-nums">
+                        <CheckCircle2 className="w-3 h-3" />
+                        {item.data.row_count} rows · {item.data.execution_ms} ms
                       </span>
-                      <span>·</span>
-                      <span>
-                        Self-correction attempts: <strong>{item.attempts}/3</strong>
+                      <span className="text-[11px] font-mono text-[#71717A]">
+                        {item.provider_used} · {item.attempts}/3 attempts
                       </span>
                     </div>
+                    <h3 className="text-base font-semibold tracking-tight text-[#09090B] dark:text-[#FAFAFA]">
+                      {item.question}
+                    </h3>
                   </div>
 
+                  {/* Collapsible SQL & Execution Metadata Toggle */}
                   <button
                     type="button"
                     onClick={() =>
                       setOpenSqlMap((prev) => ({ ...prev, [idx]: !prev[idx] }))
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30 transition-colors cursor-pointer"
                   >
-                    <Code2 className="w-3.5 h-3.5 text-indigo-500" />
-                    View Generated SQL
+                    <Code2 className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
+                    SQL & Execution Metadata
                     {sqlOpen ? (
                       <ChevronUp className="w-3.5 h-3.5" />
                     ) : (
@@ -173,38 +184,44 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                 </div>
 
                 {sqlOpen && (
-                  <pre className="rounded-xl bg-slate-950 text-emerald-300 p-3.5 text-xs font-mono overflow-x-auto border border-slate-800">
-                    {item.sql}
-                  </pre>
+                  <div className="rounded-lg bg-[#09090B] text-[#FAFAFA] p-3.5 border border-[#E4E4E7] dark:border-white/[0.1] space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-[#71717A]">
+                      <span>DUCKDB READ-ONLY QUERY</span>
+                      <span>MODE: {item.mode.toUpperCase()}</span>
+                    </div>
+                    <pre className="text-xs font-mono text-[#38BDF8] overflow-x-auto leading-relaxed">
+                      {item.sql}
+                    </pre>
+                  </div>
                 )}
 
-                {/* Executive Recommendation Card */}
+                {/* Warm Yellow Executive Recommendation Callout */}
                 <ExecutiveCard insight={item.insight} />
 
-                {/* Interactive Chart */}
+                {/* Interactive Plotly Chart */}
                 <DynamicChart result={item} isDark={isDark} />
 
-                {/* Compact Data Table Preview */}
+                {/* Tabular Data Preview */}
                 {item.data.rows.length > 0 && (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
-                    <table className="w-full text-xs text-left border-collapse">
-                      <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-500 dark:text-slate-400">
+                  <div className="overflow-x-auto rounded-lg border border-[#E4E4E7] dark:border-white/[0.08]">
+                    <table className="w-full text-xs text-left border-collapse tabular-nums">
+                      <thead className="bg-[#F8F9FA] dark:bg-[#09090B] text-[#71717A] border-b border-[#E4E4E7] dark:border-white/[0.08]">
                         <tr>
                           {item.data.columns.map((col) => (
-                            <th key={col} className="px-3 py-2 font-semibold font-mono">
+                            <th key={col} className="px-3 py-2 font-semibold font-mono text-[11px]">
                               {col}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
-                        {item.data.rows.slice(0, 12).map((row, rIdx) => (
+                      <tbody className="divide-y divide-[#E4E4E7] dark:divide-white/[0.06]">
+                        {item.data.rows.slice(0, 10).map((row, rIdx) => (
                           <tr
                             key={rIdx}
-                            className="text-slate-700 dark:text-slate-300 hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                            className="text-[#09090B] dark:text-[#FAFAFA] hover:bg-[#F8F9FA] dark:hover:bg-white/[0.02]"
                           >
                             {item.data.columns.map((col) => (
-                              <td key={col} className="px-3 py-1.5 font-mono">
+                              <td key={col} className="px-3 py-1.5 font-mono text-[11px]">
                                 {typeof row[col] === 'number'
                                   ? Number(row[col]).toLocaleString(undefined, {
                                       maximumFractionDigits: 2,
@@ -223,6 +240,60 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
           })}
         </div>
       )}
+
+      {/* Pinned Floating Command-Palette Prompt Bar */}
+      <div className="sticky bottom-4 z-20 pt-2">
+        <div className="max-w-4xl mx-auto rounded-2xl border border-[#E4E4E7] dark:border-white/[0.12] bg-white/95 dark:bg-[#121215]/95 backdrop-blur-md shadow-[0_12px_40px_-10px_rgba(9,9,11,0.14)] p-2.5">
+          {/* Pill Suggestions */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-2 px-1">
+            {SUGGESTED_QUESTIONS.slice(0, 4).map((sq) => (
+              <button
+                key={sq}
+                type="button"
+                onClick={() => submitQuery(sq)}
+                className="shrink-0 text-[11px] px-2.5 py-1 rounded-full border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30 transition-colors cursor-pointer"
+              >
+                {sq}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submitQuery(question);
+            }}
+            className="flex items-center gap-2"
+          >
+            <div className="relative flex-1 flex items-center">
+              <span className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#E4E4E7] dark:border-white/[0.1] bg-[#F8F9FA] dark:bg-[#09090B] text-[10px] font-mono text-[#71717A] ml-2">
+                <Command className="w-2.5 h-2.5" />K
+              </span>
+              <input
+                ref={inputRef}
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="Ask MetricMind anything in plain English..."
+                className="w-full px-3 py-2 text-sm bg-transparent text-[#09090B] dark:text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || !question.trim()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-[#09090B] text-[#FFFFFF] hover:bg-[#09090B]/90 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-[#FAFAFA]/90 disabled:opacity-40 transition-all cursor-pointer shrink-0"
+            >
+              {loading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <CornerDownLeft className="w-3.5 h-3.5" />
+              )}
+              Run Analysis
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 };

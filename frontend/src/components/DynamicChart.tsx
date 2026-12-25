@@ -8,7 +8,9 @@ interface DynamicChartProps {
   isDark: boolean;
 }
 
-export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) => {
+const PALETTE = ['#38BDF8', '#F472B6', '#FACC15', '#09090B', '#0284C7', '#9D174D'];
+
+export const DynamicChart: React.FC<DynamicChartProps> = React.memo(({ result, isDark }) => {
   const chartRef = useRef<HTMLDivElement | null>(null);
   const { rows, columns } = result.data;
   const { chart } = result;
@@ -23,8 +25,9 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
         ? chart.y_col
         : columns.find((c) => c !== xCol && typeof rows[0][c] === 'number') || columns[1];
 
-    const textColor = isDark ? '#cbd5e1' : '#334155';
-    const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(100, 116, 139, 0.15)';
+    const textColor = isDark ? '#A1A1AA' : '#71717A';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.07)' : '#E4E4E7';
+    const primaryInk = isDark ? '#FAFAFA' : '#09090B';
 
     let traces: unknown[] = [];
     const chartType = chart.type || 'bar';
@@ -45,7 +48,12 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
           x: xVals,
           y: yVals,
           z: zMatrix,
-          colorscale: 'Viridis',
+          colorscale: [
+            [0, '#E0F2FE'],
+            [0.5, '#38BDF8'],
+            [0.8, '#F472B6'],
+            [1, '#09090B'],
+          ],
           hoverongaps: false,
         },
       ];
@@ -58,9 +66,9 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
           y: rows.map((r) => Number(r[yCol] ?? 0)),
           text: chart.label_col ? rows.map((r) => String(r[chart.label_col!] ?? '')) : undefined,
           marker: {
-            size: 11,
-            color: '#6366f1',
-            line: { width: 1, color: '#ffffff' },
+            size: 10,
+            color: rows.map((_, i) => PALETTE[i % PALETTE.length]),
+            line: { width: 1.5, color: isDark ? '#121215' : '#FFFFFF' },
           },
         },
       ];
@@ -71,10 +79,10 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
           mode: 'lines+markers',
           x: rows.map((r) => r[xCol]),
           y: rows.map((r) => Number(r[yCol] ?? 0)),
-          line: { color: '#6366f1', width: 2.5, shape: 'spline' },
-          marker: { size: 5, color: '#818cf8' },
+          line: { color: '#38BDF8', width: 1.5, shape: 'spline' },
+          marker: { size: 4, color: primaryInk },
           fill: 'tozeroy',
-          fillcolor: isDark ? 'rgba(99, 102, 241, 0.14)' : 'rgba(99, 102, 241, 0.10)',
+          fillcolor: isDark ? 'rgba(56, 189, 248, 0.10)' : 'rgba(224, 242, 254, 0.55)',
         },
       ];
     } else {
@@ -85,7 +93,7 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
           y: rows.map((r) => Number(r[yCol] ?? 0)),
           marker: {
             color: rows.map((_, i) =>
-              i === 0 ? '#6366f1' : isDark ? 'rgba(99, 102, 241, 0.65)' : 'rgba(79, 70, 229, 0.72)'
+              i === 0 ? '#38BDF8' : i === 1 ? '#F472B6' : isDark ? '#27272A' : '#09090B'
             ),
             line: { width: 0 },
           },
@@ -96,33 +104,38 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
     const layout: Record<string, unknown> = {
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
-      font: { family: 'Inter, sans-serif', color: textColor, size: 12 },
-      margin: { t: 24, r: 20, b: 56, l: 64 },
+      font: { family: 'Inter, sans-serif', color: textColor, size: 11 },
+      margin: { t: 18, r: 16, b: 50, l: 58 },
       xaxis: {
-        title: xCol.replace(/_/g, ' '),
+        title: { text: xCol.replace(/_/g, ' '), font: { size: 11, color: textColor } },
         gridcolor: gridColor,
+        griddash: 'dot',
         zerolinecolor: gridColor,
         automargin: true,
       },
       yaxis: {
-        title: yCol.replace(/_/g, ' '),
+        title: { text: yCol.replace(/_/g, ' '), font: { size: 11, color: textColor } },
         gridcolor: gridColor,
+        griddash: 'dot',
         zerolinecolor: gridColor,
         automargin: true,
       },
       hoverlabel: {
-        bgcolor: isDark ? '#0f172a' : '#ffffff',
-        bordercolor: '#6366f1',
-        font: { color: isDark ? '#f8fafc' : '#0f172a' },
+        bgcolor: isDark ? '#121215' : '#09090B',
+        bordercolor: '#38BDF8',
+        font: { family: 'Inter, sans-serif', color: '#FAFAFA', size: 12 },
       },
     };
 
     Plotly.react(el, traces, layout, { responsive: true, displayModeBar: false });
-
-    return () => {
-      Plotly.purge(el);
-    };
   }, [rows, columns, chart, isDark]);
+
+  useEffect(() => {
+    const el = chartRef.current;
+    return () => {
+      if (el) Plotly.purge(el);
+    };
+  }, []);
 
   const exportPng = async () => {
     if (!chartRef.current) return;
@@ -159,45 +172,45 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
 
   if (!rows.length || columns.length < 2) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-500">
+      <div className="rounded-lg border border-dashed border-[#E4E4E7] dark:border-white/[0.1] p-6 text-center text-xs text-[#71717A]">
         No multi-column chartable data returned for this query.
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-4">
+    <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA]/50 dark:bg-[#09090B]/50 p-3.5">
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Interactive Visualization
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+            Visualization
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 capitalize">
+          <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] capitalize">
             {chart.type}
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={exportPng}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.1] bg-white dark:bg-[#121215] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30 transition-colors cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3 h-3" />
             PNG
           </button>
           <button
             type="button"
             onClick={exportCsv}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.1] bg-white dark:bg-[#121215] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-white/30 transition-colors cursor-pointer"
           >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <FileSpreadsheet className="w-3 h-3" />
             CSV
           </button>
         </div>
       </div>
 
-      <div ref={chartRef} className="w-full h-[340px]" />
+      <div ref={chartRef} className="w-full h-[310px]" />
     </div>
   );
-};
+});

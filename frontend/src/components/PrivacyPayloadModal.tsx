@@ -1,77 +1,64 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, ShieldCheck, X } from 'lucide-react';
+import { Lock, ShieldCheck } from 'lucide-react';
 import { fetchLastPrivacyPayload } from '../api';
 import type { PrivacyPayloadLog } from '../types';
 
-interface PrivacyPayloadModalProps {
-  open: boolean;
-  onClose: () => void;
+interface PrivacyPayloadInspectorProps {
+  refreshTrigger?: number;
 }
 
-export const PrivacyPayloadModal: React.FC<PrivacyPayloadModalProps> = ({ open, onClose }) => {
+export const PrivacyPayloadInspector: React.FC<PrivacyPayloadInspectorProps> = ({
+  refreshTrigger = 0,
+}) => {
   const [log, setLog] = useState<PrivacyPayloadLog | null>(null);
 
   useEffect(() => {
-    if (!open) return;
     fetchLastPrivacyPayload().then(setLog).catch(() => setLog(null));
-  }, [open]);
-
-  if (!open) return null;
+  }, [refreshTrigger]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500">
-              <Lock className="w-4 h-4" />
-            </span>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                Inspect AI Payload — Zero-Row Exposure Firewall
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Exact metadata sent on the last LLM request. Raw rows and PII are strictly stripped.
-              </p>
-            </div>
+    <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] dark:border-white/[0.08] pb-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[#FEF9C3] dark:bg-[#FACC15]/15 text-[#854D0E] dark:text-[#FACC15] flex items-center justify-center">
+            <Lock className="w-4 h-4" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div>
+            <h2 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
+              AI Payload Inspector — Zero-Row Exposure Firewall
+            </h2>
+            <p className="text-xs text-[#71717A]">
+              Exact metadata payload sent on the last AI request. Raw rows and PII are strictly stripped.
+            </p>
+          </div>
         </div>
 
-        <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-          {log && (
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Zero-Row Exposure: {log.zero_row_exposure ? 'VERIFIED' : 'UNKNOWN'}
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                Mode: <strong className="uppercase">{log.mode}</strong> ({log.provider})
-              </span>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                PII Redactions: <strong>{log.pii_redactions}</strong>
-              </span>
-            </div>
-          )}
-
-          {log?.payload ? (
-            <pre className="rounded-xl bg-slate-950 text-sky-300 p-4 text-xs font-mono overflow-x-auto border border-slate-800">
-              {JSON.stringify(log.payload, null, 2)}
-            </pre>
-          ) : (
-            <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center text-xs text-slate-500">
-              No AI query has been executed yet in this session. Run a Natural Language query to
-              inspect the exact schema-only payload sent to the AI router.
-            </div>
-          )}
-        </div>
+        {log && (
+          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15] font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              Zero-Row Exposure: {log.zero_row_exposure ? 'VERIFIED' : 'UNKNOWN'}
+            </span>
+            <span className="px-2.5 py-1 rounded-md bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] font-mono">
+              {log.mode.toUpperCase()} ({log.provider})
+            </span>
+            <span className="px-2.5 py-1 rounded-md bg-[#FCE7F3] text-[#9D174D] dark:bg-[#F472B6]/15 dark:text-[#F472B6] font-mono tabular-nums">
+              PII Redactions: {log.pii_redactions}
+            </span>
+          </div>
+        )}
       </div>
+
+      {log?.payload ? (
+        <pre className="rounded-xl bg-[#09090B] text-[#38BDF8] p-4 text-xs font-mono overflow-x-auto border border-[#E4E4E7] dark:border-white/[0.1] leading-relaxed">
+          {JSON.stringify(log.payload, null, 2)}
+        </pre>
+      ) : (
+        <div className="rounded-xl border border-dashed border-[#E4E4E7] dark:border-white/[0.1] p-10 text-center text-xs text-[#71717A]">
+          No AI query has been executed yet in this session. Run a question in the Analytics
+          Notebook to inspect the exact schema-only payload sent to the AI router.
+        </div>
+      )}
     </div>
   );
 };

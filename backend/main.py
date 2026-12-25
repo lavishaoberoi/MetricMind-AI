@@ -10,9 +10,8 @@ from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from anomaly_engine import detect_anomalies, investigate_anomaly_root_cause
+from anomaly_engine import investigate_anomaly_root_cause
 from db_engine import db_engine
-from eda_engine import run_automated_eda
 from llm_router import build_executive_insight, generate_sql_plan, resolve_ai_config
 from privacy_guard import privacy_guard
 
@@ -58,7 +57,7 @@ def health_check() -> dict[str, Any]:
 
 @app.get("/api/eda")
 def get_eda() -> dict[str, Any]:
-    return run_automated_eda(db_engine.df, db_engine.dataset_name)
+    return db_engine.get_cached_eda()
 
 
 @app.post("/api/upload")
@@ -73,13 +72,13 @@ async def upload_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to parse file: {exc}") from exc
 
-    return run_automated_eda(db_engine.df, db_engine.dataset_name)
+    return db_engine.get_cached_eda()
 
 
 @app.post("/api/reset-sample")
 def reset_sample_data() -> dict[str, Any]:
     db_engine.load_sample_data()
-    return run_automated_eda(db_engine.df, db_engine.dataset_name)
+    return db_engine.get_cached_eda()
 
 
 @app.get("/api/privacy/last-payload")
@@ -103,6 +102,18 @@ def run_nl_query(
         ollama_url=req.ollama_url,
         ollama_model=req.ollama_model,
     )
+
+    nl_bucket = db_engine._nl_cache.setdefault(db_engine.dataset_hash, {})
+    nl_key = (req.question.strip().lower(), config.mode, config.provider)
+    if nl_key in nl_bucket and not x_custom_api_key:
+        # Ensure privacy_guard still records the schema-only payload inspection log
+        privacy_guard.prepare_llm_payload(
+            df=db_engine.df,
+            user_question=req.question,
+            provider=config.provider,
+            mode=config.mode,
+        )
+        return nl_bucket[nl_key]
 
     error_history: list[str] = []
     last_plan: dict[str, Any] = {}
@@ -141,7 +152,7 @@ def run_nl_query(
         df=db_engine.df,
     )
 
-    return {
+    response_payload = {
         "question": req.question,
         "sql": exec_result["sql"],
         "attempts": len(error_history) + 1,
@@ -158,12 +169,15 @@ def run_nl_query(
         "data": exec_result,
         "insight": insight,
     }
+    if not x_custom_api_key:
+        nl_bucket[nl_key] = response_payload
+    return response_payload
 
 
 @app.get("/api/anomalies")
 def get_anomalies(metric: str = "revenue", z_threshold: float = 2.5) -> dict[str, Any]:
     try:
-        return detect_anomalies(db_engine.df, metric=metric, z_threshold=z_threshold)
+        return db_engine.get_cached_anomalies(metric=metric, z_threshold=z_threshold)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
