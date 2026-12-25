@@ -3,7 +3,7 @@ set -e
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "Starting QueryPulse Backend (FastAPI on :8000)..."
+echo "Starting MetricMind Backend (FastAPI on :8000)..."
 cd "$ROOT_DIR/backend"
 if [ ! -d ".venv" ]; then
   python -m venv .venv
@@ -19,7 +19,7 @@ fi
 "$PY" -m uvicorn main:app --host 127.0.0.1 --port 8000 &
 BACKEND_PID=$!
 
-echo "Starting QueryPulse Frontend (Vite on :5173)..."
+echo "Starting MetricMind Frontend (Vite on :5173)..."
 cd "$ROOT_DIR/frontend"
 if [ ! -d "node_modules" ]; then
   npm install

@@ -1,4 +1,4 @@
-"""Unified Hybrid LLM Router & Deterministic Local Fallback Engine for QueryPulse.
+"""Unified Hybrid LLM Router & Deterministic Local Fallback Engine for MetricMind.
 
 Supports:
 1. Cloud Mode (.env GEMINI_API_KEY or OPENAI_API_KEY, with deterministic fallback)

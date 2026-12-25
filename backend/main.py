@@ -1,4 +1,4 @@
-"""FastAPI entrypoint for QueryPulse Business Intelligence Assistant."""
+"""FastAPI entrypoint for MetricMind Business Intelligence Assistant."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from privacy_guard import privacy_guard
 
 load_dotenv()
 
-app = FastAPI(title="QueryPulse BI API", version="1.0.0")
+app = FastAPI(title="MetricMind BI API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

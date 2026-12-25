@@ -1,4 +1,4 @@
-"""Automated Exploratory Data Analysis (EDA) & KPI Profiling for QueryPulse."""
+"""Automated Exploratory Data Analysis (EDA) & KPI Profiling for MetricMind."""
 
 from __future__ import annotations
 

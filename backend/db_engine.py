@@ -1,4 +1,4 @@
-"""DuckDB in-memory SQL engine and dataset manager for QueryPulse."""
+"""DuckDB in-memory SQL engine and dataset manager for MetricMind."""
 
 from __future__ import annotations
 

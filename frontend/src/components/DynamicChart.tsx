@@ -130,7 +130,7 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
       format: 'png',
       width: 1100,
       height: 550,
-      filename: `querypulse-chart-${Date.now()}`,
+      filename: `metricmind-chart-${Date.now()}`,
     });
   };
 
@@ -152,7 +152,7 @@ export const DynamicChart: React.FC<DynamicChartProps> = ({ result, isDark }) =>
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `querypulse-export-${Date.now()}.csv`;
+    a.download = `metricmind-export-${Date.now()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

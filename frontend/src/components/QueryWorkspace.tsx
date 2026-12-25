@@ -119,7 +119,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             Ask anything about your business data
           </h3>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            QueryPulse translates your question into a read-only DuckDB SQL query using schema-only
+            MetricMind translates your question into a read-only DuckDB SQL query using schema-only
             metadata (Zero-Row Exposure), auto-generates an interactive chart, and delivers an
             executive recommendation.
           </p>

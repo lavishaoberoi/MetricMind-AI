@@ -1,4 +1,4 @@
-"""Generate realistic 1,200-row e-commerce/SaaS sample dataset for QueryPulse."""
+"""Generate realistic 1,200-row e-commerce/SaaS sample dataset for MetricMind."""
 
 from __future__ import annotations
 

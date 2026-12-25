@@ -1,4 +1,4 @@
-"""Strict Schema-Only Firewall (Zero-Row Exposure) for QueryPulse.
+"""Strict Schema-Only Firewall (Zero-Row Exposure) for MetricMind.
 
 Guarantees that NO raw dataset rows, sample cell values, or PII are ever
 transmitted to external LLMs. Only column names, data types, cardinality,

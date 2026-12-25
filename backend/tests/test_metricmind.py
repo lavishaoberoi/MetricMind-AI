@@ -1,4 +1,4 @@
-"""Unit tests for QueryPulse privacy_guard, DuckDB querying, and anomaly detection."""
+"""Unit tests for MetricMind privacy_guard, DuckDB querying, and anomaly detection."""
 
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
-# QueryPulse — Enterprise AI Business Intelligence Assistant (Phase 1)
+# MetricMind — Enterprise AI Business Intelligence Assistant (Phase 1)
 
-QueryPulse is a privacy-first, full-stack Business Intelligence assistant that translates plain-English questions into read-only DuckDB SQL queries, generates interactive Plotly visualizations, detects statistical anomalies (`IsolationForest` + Z-score `> 2.5σ`), and formats every insight into **Observation → Root Cause Hypothesis → Recommended Action** executive cards.
+MetricMind is a privacy-first, full-stack Business Intelligence assistant that translates plain-English questions into read-only DuckDB SQL queries, generates interactive Plotly visualizations, detects statistical anomalies (`IsolationForest` + Z-score `> 2.5σ`), and formats every insight into **Observation → Root Cause Hypothesis → Recommended Action** executive cards.
 
 ## Architecture & Tech Stack
 
