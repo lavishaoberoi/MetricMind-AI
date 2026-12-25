@@ -6,12 +6,12 @@
 Turn natural language questions into verified SQL queries, interactive charts, ML anomaly alerts, and executive recommendations—powered by a **Zero-Row Exposure** privacy firewall.
 
 <p>
-  <img src="https://shields.io" alt="Python" />
-  <img src="https://shields.io" alt="FastAPI" />
-  <img src="https://shields.io" alt="React" />
-  <img src="https://shields.io" alt="DuckDB" />
-  <img src="https://shields.io" alt="Scikit-Learn" />
-  <img src="https://shields.io" alt="Power BI" />
+  <code>Python 3.11+</code> &nbsp;•&nbsp;
+  <code>FastAPI</code> &nbsp;•&nbsp;
+  <code>React + TypeScript</code> &nbsp;•&nbsp;
+  <code>DuckDB</code> &nbsp;•&nbsp;
+  <code>Scikit-Learn</code> &nbsp;•&nbsp;
+  <code>Power BI REST & DAX</code>
 </p>
 
 </div>
