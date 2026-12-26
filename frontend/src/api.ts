@@ -211,3 +211,46 @@ export async function updateNotebookCell(
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
+
+export async function deleteNotebookCellApi(
+  datasetId: string,
+  cellId: string
+): Promise<void> {
+  const res = await fetch(
+    `/api/datasets/${encodeURIComponent(datasetId)}/notebook/cells/${encodeURIComponent(cellId)}`,
+    { method: 'DELETE' }
+  );
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function reorderNotebookCellsApi(
+  datasetId: string,
+  cellIds: string[]
+): Promise<void> {
+  const res = await fetch(
+    `/api/datasets/${encodeURIComponent(datasetId)}/notebook/reorder`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cell_ids: cellIds }),
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function restoreNotebookCellApi(
+  datasetId: string,
+  cell: QueryResponse,
+  index: number
+): Promise<QueryResponse> {
+  const res = await fetch(
+    `/api/datasets/${encodeURIComponent(datasetId)}/notebook/cells/restore`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cell, index }),
+    }
+  );
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}

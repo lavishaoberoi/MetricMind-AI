@@ -21,6 +21,8 @@ from dataset_library import (
     get_notebook_cells,
     list_datasets,
     rename_dataset,
+    reorder_notebook_cells,
+    restore_notebook_cell,
     save_notebook_cell,
     update_notebook_cell,
 )
@@ -98,6 +100,15 @@ class UpdateCellRequest(BaseModel):
     verified: bool | None = None
 
 
+class ReorderCellsRequest(BaseModel):
+    cell_ids: list[str]
+
+
+class RestoreCellRequest(BaseModel):
+    cell: dict[str, Any]
+    index: int = 0
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
     return {
@@ -149,6 +160,18 @@ def reset_sample_data() -> dict[str, Any]:
 @app.get("/api/datasets")
 def get_datasets() -> dict[str, Any]:
     return list_datasets()
+
+
+@app.get("/api/datasets/{dataset_id}")
+def get_dataset_detail(dataset_id: str) -> dict[str, Any]:
+    entry = get_dataset_entry(dataset_id)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+    if db_engine.dataset_id == dataset_id:
+        eda = dict(db_engine.get_cached_eda())
+        eda["dataset_id"] = dataset_id
+        return {"dataset": entry, "eda": eda}
+    return {"dataset": entry}
 
 
 @app.post("/api/datasets/{dataset_id}/activate")
@@ -206,6 +229,19 @@ def remove_notebook_cell(dataset_id: str, cell_id: str) -> dict[str, bool]:
     if not delete_notebook_cell(dataset_id, cell_id):
         raise HTTPException(status_code=404, detail="Notebook cell not found.")
     return {"deleted": True}
+
+
+@app.put("/api/datasets/{dataset_id}/notebook/reorder")
+def reorder_cells_endpoint(dataset_id: str, req: ReorderCellsRequest) -> list[dict[str, Any]]:
+    return reorder_notebook_cells(dataset_id, req.cell_ids)
+
+
+@app.post("/api/datasets/{dataset_id}/notebook/cells/restore")
+def restore_cell_endpoint(dataset_id: str, req: RestoreCellRequest) -> dict[str, Any]:
+    try:
+        return restore_notebook_cell(dataset_id, req.cell, index=req.index)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/api/datasets/{dataset_id}/export")

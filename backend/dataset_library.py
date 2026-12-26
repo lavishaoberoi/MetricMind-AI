@@ -241,6 +241,46 @@ def delete_notebook_cell(
     return False
 
 
+def reorder_notebook_cells(
+    dataset_id: str, cell_ids: list[str], meta_path: Path = DATASETS_META_PATH
+) -> list[dict[str, Any]]:
+    """Persist a custom cell ordering for a dataset's notebook."""
+    registry = _load_registry(meta_path)
+    for d in registry["datasets"]:
+        if d["id"] == dataset_id:
+            existing = {c.get("id"): c for c in d.get("notebook_cells", [])}
+            ordered = [existing[cid] for cid in cell_ids if cid in existing]
+            # Append any cells not in cell_ids at the end
+            seen = set(cell_ids)
+            for c in d.get("notebook_cells", []):
+                if c.get("id") not in seen:
+                    ordered.append(c)
+            d["notebook_cells"] = ordered
+            _save_registry(registry, meta_path)
+            return ordered
+    return []
+
+
+def restore_notebook_cell(
+    dataset_id: str,
+    cell: dict[str, Any],
+    index: int = 0,
+    meta_path: Path = DATASETS_META_PATH,
+) -> dict[str, Any]:
+    """Restore a previously deleted notebook cell at a given index."""
+    registry = _load_registry(meta_path)
+    for d in registry["datasets"]:
+        if d["id"] == dataset_id:
+            cells = d.setdefault("notebook_cells", [])
+            if any(c.get("id") == cell.get("id") for c in cells):
+                return cell
+            insert_at = max(0, min(index, len(cells)))
+            cells.insert(insert_at, cell)
+            _save_registry(registry, meta_path)
+            return cell
+    raise ValueError(f"Dataset '{dataset_id}' not found.")
+
+
 def export_dataset_report_markdown(dataset_id: str, meta_path: Path = DATASETS_META_PATH) -> str:
     entry = get_dataset_entry(dataset_id, meta_path)
     if not entry:

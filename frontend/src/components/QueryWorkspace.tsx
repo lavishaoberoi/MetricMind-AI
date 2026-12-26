@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   Bookmark,
   Check,
   CheckCircle2,
@@ -8,17 +10,29 @@ import {
   Code2,
   Command,
   CornerDownLeft,
+  GripVertical,
   Loader2,
   Pencil,
   RotateCcw,
+  Search,
   Share2,
   ShieldCheck,
   Sparkles,
+  Trash2,
+  X,
 } from 'lucide-react';
-import { runNlQuery, updateNotebookCell, verifyAndSaveMetric } from '../api';
+import {
+  deleteNotebookCellApi,
+  reorderNotebookCellsApi,
+  restoreNotebookCellApi,
+  runNlQuery,
+  updateNotebookCell,
+  verifyAndSaveMetric,
+} from '../api';
 import type { AISettings, ConversationTurn, QueryResponse } from '../types';
 import { DynamicChart } from './DynamicChart';
 import { ExecutiveCard } from './ExecutiveCard';
+import { HighlightText } from './HighlightText';
 
 export type NotebookFilter = 'all' | 'pinned' | 'verified';
 
@@ -32,6 +46,7 @@ interface QueryWorkspaceProps {
   onQueryExecuted: () => void;
   filter: NotebookFilter;
   onFilterChange: (next: NotebookFilter) => void;
+  autoQuery?: { id: number; prompt: string } | null;
 }
 
 export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
@@ -44,6 +59,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   onQueryExecuted,
   filter,
   onFilterChange,
+  autoQuery = null,
 }) => {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
@@ -57,6 +73,15 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const [draftNote, setDraftNote] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [boardCopied, setBoardCopied] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+  const [undoToast, setUndoToast] = useState<{
+    cell: QueryResponse;
+    index: number;
+    datasetId: string;
+  } | null>(null);
+  const undoTimerRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -64,7 +89,17 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setEditingIdx(null);
     setError(null);
     setVerifiedMap({});
+    setSearchQuery('');
   }, [datasetId]);
+
+  const lastAutoIdRef = useRef<number>(0);
+  useEffect(() => {
+    if (autoQuery && autoQuery.id !== lastAutoIdRef.current) {
+      lastAutoIdRef.current = autoQuery.id;
+      submitQuery(autoQuery.prompt);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoQuery]);
 
   // Cmd+K / Ctrl+K focus shortcut
   useEffect(() => {
@@ -169,10 +204,69 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setTimeout(() => setCopiedIdx(null), 1600);
   };
 
+  const handleDeleteCell = async (idx: number, item: QueryResponse) => {
+    const next = cells.filter((_, i) => i !== idx);
+    onCellsChange(next);
+    if (item.id) {
+      await deleteNotebookCellApi(datasetId, item.id).catch(() => {});
+    }
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    setUndoToast({ cell: item, index: idx, datasetId });
+    undoTimerRef.current = window.setTimeout(() => {
+      setUndoToast(null);
+    }, 5000);
+  };
+
+  const handleUndoDelete = async () => {
+    if (!undoToast) return;
+    if (undoTimerRef.current) window.clearTimeout(undoTimerRef.current);
+    const { cell, index, datasetId: targetDs } = undoToast;
+    setUndoToast(null);
+    if (targetDs === datasetId) {
+      const next = [...cells];
+      next.splice(Math.min(index, next.length), 0, cell);
+      onCellsChange(next);
+    }
+    if (cell.id) {
+      await restoreNotebookCellApi(targetDs, cell, index).catch(() => {});
+    }
+  };
+
+  const handleReorder = async (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || toIdx >= cells.length) return;
+    const next = [...cells];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onCellsChange(next);
+    const ids = next.map((c) => c.id).filter((id): id is string => Boolean(id));
+    if (ids.length > 0) {
+      await reorderNotebookCellsApi(datasetId, ids).catch(() => {});
+    }
+  };
+
   const pinnedCells = cells.filter((c) => !!c.pinned);
   const verifiedCells = cells.filter((c) => !!c.verified);
-  const visibleCells =
+  const tabFiltered =
     filter === 'pinned' ? pinnedCells : filter === 'verified' ? verifiedCells : cells;
+
+  const qLower = searchQuery.trim().toLowerCase();
+  const visibleCells = qLower
+    ? tabFiltered.filter((c) => {
+        const haystack = [
+          c.title,
+          c.question,
+          c.note,
+          c.sql,
+          c.insight?.observation,
+          c.insight?.root_cause_hypothesis,
+          c.insight?.recommended_action,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return haystack.includes(qLower);
+      })
+    : tabFiltered;
 
   const handleCopyBoardMarkdown = async () => {
     const md = pinnedCells
@@ -199,33 +293,68 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
   return (
     <div className="relative space-y-5">
-      {/* Segmented Filter Tabs + Thread Context Header */}
+      {/* Segmented Filter Tabs + Instant Search + Thread Context Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
-        <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#121215] border border-[#E4E4E7] dark:border-white/[0.08]">
-          {[
-            { id: 'all' as const, label: 'All Cells', count: cells.length },
-            { id: 'pinned' as const, label: 'Pinned Insights', count: pinnedCells.length },
-            { id: 'verified' as const, label: 'Verified Metrics', count: verifiedCells.length },
-          ].map((tab) => {
-            const active = filter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => onFilterChange(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]'
-                    : 'text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA]'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] tabular-nums">
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#121215] border border-[#E4E4E7] dark:border-white/[0.08]">
+            {[
+              { id: 'all' as const, label: 'All Cells', count: cells.length },
+              { id: 'pinned' as const, label: 'Pinned Insights', count: pinnedCells.length },
+              { id: 'verified' as const, label: 'Verified Metrics', count: verifiedCells.length },
+            ].map((tab) => {
+              const active = filter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => onFilterChange(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]'
+                      : 'text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] tabular-nums">
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Instant Keyword Search Bar + Match Counter */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-[#71717A] absolute left-2.5 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search cells..."
+                className="w-44 sm:w-56 pl-8 pr-7 py-1.5 rounded-xl text-xs bg-white dark:bg-[#121215] border border-[#E4E4E7] dark:border-white/[0.08] text-[#09090B] dark:text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none focus:border-[#09090B] dark:focus:border-[#38BDF8]"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  title="Clear search"
+                  className="absolute right-2 p-0.5 rounded text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+            {qLower && (
+              <span className="px-2.5 py-1 rounded-full border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] text-[11px] font-mono text-[#71717A] tabular-nums">
+                Showing{' '}
+                <strong className="text-[#09090B] dark:text-[#FAFAFA]">
+                  {visibleCells.length}
+                </strong>{' '}
+                of {tabFiltered.length} {tabFiltered.length === 1 ? 'cell' : 'cells'}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-2 text-xs">
@@ -295,20 +424,24 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             <Sparkles className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
-            {filter === 'pinned'
+            {qLower
+              ? `No cells matching "${searchQuery}"`
+              : filter === 'pinned'
               ? 'No Pinned Insights Yet'
               : filter === 'verified'
               ? 'No Verified Metrics Yet'
               : 'Interactive Analytics Notebook'}
           </h3>
           <p className="mt-1 text-xs text-[#71717A] max-w-md mx-auto leading-relaxed">
-            {filter === 'pinned'
+            {qLower
+              ? 'Try clearing your search or switching back to All Cells.'
+              : filter === 'pinned'
               ? 'Click the Pin button on any analytical card to bookmark it to your executive presentation board.'
               : filter === 'verified'
               ? 'Click Verify & Save Metric on any analytical card to cache it for 0ms instant future lookups.'
               : 'MetricMind translates plain-English questions into read-only DuckDB SQL using schema-only metadata (Zero-Row Exposure), renders interactive charts, and generates executive recommendations.'}
           </p>
-          {filter === 'all' && (
+          {filter === 'all' && !qLower && (
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {suggestedPrompts.map((sq) => (
                 <button
@@ -333,10 +466,64 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             return (
               <article
                 key={item.id || idx}
-                className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] border-l-[3px] border-l-[#38BDF8] bg-white dark:bg-[#121215] p-5 space-y-4"
+                draggable={!qLower && filter === 'all'}
+                onDragStart={() => setDraggedIdx(idx)}
+                onDragOver={(e) => {
+                  if (draggedIdx !== null) {
+                    e.preventDefault();
+                    setDragOverIdx(idx);
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (draggedIdx !== null && draggedIdx !== idx) {
+                    handleReorder(draggedIdx, idx);
+                  }
+                  setDraggedIdx(null);
+                  setDragOverIdx(null);
+                }}
+                onDragEnd={() => {
+                  setDraggedIdx(null);
+                  setDragOverIdx(null);
+                }}
+                className={`rounded-xl border border-l-[3px] border-l-[#38BDF8] bg-white dark:bg-[#121215] p-5 space-y-4 transition-all ${
+                  dragOverIdx === idx && draggedIdx !== idx
+                    ? 'border-[#38BDF8] ring-2 ring-[#38BDF8]/40'
+                    : 'border-[#E4E4E7] dark:border-white/[0.08]'
+                } ${draggedIdx === idx ? 'opacity-60' : ''}`}
               >
                 {/* Notebook Cell Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
+                  {/* Drag Handle + Quick Up/Down Reorder */}
+                  <div className="flex items-center gap-1 pt-0.5 shrink-0">
+                    <span
+                      title="Drag to reorder cell"
+                      className="p-1 rounded text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] cursor-grab active:cursor-grabbing"
+                    >
+                      <GripVertical className="w-4 h-4" />
+                    </span>
+                    <div className="flex flex-col">
+                      <button
+                        type="button"
+                        onClick={() => handleReorder(idx, idx - 1)}
+                        disabled={idx === 0}
+                        title="Move cell up"
+                        className="p-0.5 rounded text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReorder(idx, idx + 1)}
+                        disabled={idx === cells.length - 1}
+                        title="Move cell down"
+                        className="p-0.5 rounded text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] disabled:opacity-25 cursor-pointer"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#F8F9FA] dark:bg-white/[0.06] text-[#71717A] border border-[#E4E4E7] dark:border-white/[0.08]">
@@ -355,6 +542,12 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                       {item.pinned && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FCE7F3] text-[#9D174D] dark:bg-[#F472B6]/15 dark:text-[#F472B6]">
                           Pinned
+                        </span>
+                      )}
+                      {qLower && item.sql.toLowerCase().includes(qLower) && !sqlOpen && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
+                          <Code2 className="w-3 h-3" />
+                          Matched in SQL
                         </span>
                       )}
                       <span className="text-[11px] font-mono text-[#71717A]">
@@ -398,10 +591,15 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                     ) : (
                       <>
                         <h3 className="text-base font-semibold tracking-tight text-[#09090B] dark:text-[#FAFAFA]">
-                          {item.title || item.question}
+                          <HighlightText
+                            text={item.title || item.question}
+                            query={searchQuery}
+                          />
                         </h3>
                         {item.note && (
-                          <p className="mt-1 text-xs text-[#71717A] italic">Note: {item.note}</p>
+                          <p className="mt-1 text-xs text-[#71717A] italic">
+                            Note: <HighlightText text={item.note} query={searchQuery} />
+                          </p>
                         )}
                       </>
                     )}
@@ -471,6 +669,15 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                         <ChevronDown className="w-3.5 h-3.5" />
                       )}
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteCell(idx, item)}
+                      title="Delete cell"
+                      className="p-1.5 rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#09090B] text-[#71717A] hover:bg-[#FCE7F3] hover:text-[#9D174D] hover:border-[#F472B6]/40 dark:hover:bg-[#F472B6]/15 dark:hover:text-[#F472B6] transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
 
@@ -481,13 +688,13 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                       <span>MODE: {item.mode.toUpperCase()}</span>
                     </div>
                     <pre className="text-xs font-mono text-[#38BDF8] overflow-x-auto leading-relaxed">
-                      {item.sql}
+                      <HighlightText text={item.sql} query={searchQuery} />
                     </pre>
                   </div>
                 )}
 
                 {/* Warm Yellow Executive Recommendation Callout */}
-                <ExecutiveCard insight={item.insight} />
+                <ExecutiveCard insight={item.insight} searchQuery={searchQuery} />
 
                 {/* Interactive Plotly Chart */}
                 <DynamicChart result={item} isDark={isDark} />
@@ -585,6 +792,27 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
           </form>
         </div>
       </div>
+
+      {/* 5-Second Undo Delete Toast */}
+      {undoToast && (
+        <div className="fixed bottom-24 right-6 z-40 rounded-xl border border-[#E4E4E7] dark:border-white/[0.12] bg-[#09090B] text-[#FAFAFA] dark:bg-[#121215] px-4 py-2.5 shadow-xl flex items-center gap-3 text-xs">
+          <span>Cell deleted</span>
+          <button
+            type="button"
+            onClick={handleUndoDelete}
+            className="font-semibold text-[#38BDF8] hover:underline cursor-pointer"
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            onClick={() => setUndoToast(null)}
+            className="text-[#71717A] hover:text-white cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

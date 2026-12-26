@@ -1,5 +1,5 @@
 {
-  "active_dataset_id": "sample_business_data",
+  "active_dataset_id": "marketing_campaign_69fe14",
   "datasets": [
     {
       "id": "sample_business_data",
@@ -11,6 +11,250 @@
       "created_at": "2026-12-26T10:39:01.746434+00:00",
       "is_sample": true,
       "notebook_cells": [
+        {
+          "id": "13b387bb",
+          "title": "Compare revenue vs orders scatter",
+          "note": "",
+          "pinned": false,
+          "question": "Compare revenue vs orders scatter",
+          "sql": "SELECT region, ROUND(AVG(revenue), 2) AS revenue, ROUND(AVG(orders), 2) AS orders FROM business_data GROUP BY region",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 17.2,
+          "chart": {
+            "type": "scatter",
+            "x_col": "revenue",
+            "y_col": "orders",
+            "z_col": null,
+            "label_col": "region"
+          },
+          "data": {
+            "sql": "SELECT region, ROUND(AVG(revenue), 2) AS revenue, ROUND(AVG(orders), 2) AS orders FROM business_data GROUP BY region",
+            "columns": [
+              "region",
+              "revenue",
+              "orders"
+            ],
+            "rows": [
+              {
+                "region": "LATAM",
+                "revenue": 4032.73,
+                "orders": 17.77
+              },
+              {
+                "region": "Europe",
+                "revenue": 5637.64,
+                "orders": 24.51
+              },
+              {
+                "region": "APAC",
+                "revenue": 5071.45,
+                "orders": 21.86
+              },
+              {
+                "region": "North America",
+                "revenue": 7100.53,
+                "orders": 30.6
+              }
+            ],
+            "row_count": 4,
+            "truncated": false,
+            "execution_ms": 5.39,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 4 region segments, North America leads revenue at 7,100.53, while LATAM trails at 4,032.73 (average: 5,460.59).",
+            "root_cause_hypothesis": "The 76.1% spread between North America and LATAM suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark North America's acquisition and retention playbook, and audit LATAM for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T11:38:55.628502+00:00"
+        },
+        {
+          "id": "3ecef45b",
+          "title": "Compare orders vs active customers scatter",
+          "note": "",
+          "pinned": false,
+          "question": "Compare orders vs active customers scatter",
+          "sql": "SELECT region, ROUND(AVG(orders), 2) AS orders, ROUND(AVG(active_customers), 2) AS active_customers FROM business_data GROUP BY region",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 28.9,
+          "chart": {
+            "type": "scatter",
+            "x_col": "orders",
+            "y_col": "active_customers",
+            "z_col": null,
+            "label_col": "region"
+          },
+          "data": {
+            "sql": "SELECT region, ROUND(AVG(orders), 2) AS orders, ROUND(AVG(active_customers), 2) AS active_customers FROM business_data GROUP BY region",
+            "columns": [
+              "region",
+              "orders",
+              "active_customers"
+            ],
+            "rows": [
+              {
+                "region": "APAC",
+                "orders": 21.86,
+                "active_customers": 67.59
+              },
+              {
+                "region": "Europe",
+                "orders": 24.51,
+                "active_customers": 75.41
+              },
+              {
+                "region": "LATAM",
+                "orders": 17.77,
+                "active_customers": 56.03
+              },
+              {
+                "region": "North America",
+                "orders": 30.6,
+                "active_customers": 93.82
+              }
+            ],
+            "row_count": 4,
+            "truncated": false,
+            "execution_ms": 14.02,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 4 region segments, North America leads orders at 30.60, while LATAM trails at 17.77 (average: 23.69).",
+            "root_cause_hypothesis": "The 72.2% spread between North America and LATAM suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark North America's acquisition and retention playbook, and audit LATAM for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T11:38:42.682880+00:00"
+        },
+        {
+          "id": "507aedbc",
+          "title": "Compare revenue vs orders scatter",
+          "note": "",
+          "pinned": false,
+          "question": "Compare revenue vs orders scatter",
+          "sql": "SELECT region, ROUND(AVG(revenue), 2) AS revenue, ROUND(AVG(orders), 2) AS orders FROM business_data GROUP BY region",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 17.2,
+          "chart": {
+            "type": "scatter",
+            "x_col": "revenue",
+            "y_col": "orders",
+            "z_col": null,
+            "label_col": "region"
+          },
+          "data": {
+            "sql": "SELECT region, ROUND(AVG(revenue), 2) AS revenue, ROUND(AVG(orders), 2) AS orders FROM business_data GROUP BY region",
+            "columns": [
+              "region",
+              "revenue",
+              "orders"
+            ],
+            "rows": [
+              {
+                "region": "LATAM",
+                "revenue": 4032.73,
+                "orders": 17.77
+              },
+              {
+                "region": "Europe",
+                "revenue": 5637.64,
+                "orders": 24.51
+              },
+              {
+                "region": "APAC",
+                "revenue": 5071.45,
+                "orders": 21.86
+              },
+              {
+                "region": "North America",
+                "revenue": 7100.53,
+                "orders": 30.6
+              }
+            ],
+            "row_count": 4,
+            "truncated": false,
+            "execution_ms": 5.39,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 4 region segments, North America leads revenue at 7,100.53, while LATAM trails at 4,032.73 (average: 5,460.59).",
+            "root_cause_hypothesis": "The 76.1% spread between North America and LATAM suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark North America's acquisition and retention playbook, and audit LATAM for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T11:36:03.491666+00:00"
+        },
+        {
+          "id": "b09bb4ac",
+          "title": "Compare orders vs active customers scatter",
+          "note": "",
+          "pinned": false,
+          "question": "Compare orders vs active customers scatter",
+          "sql": "SELECT region, ROUND(AVG(orders), 2) AS orders, ROUND(AVG(active_customers), 2) AS active_customers FROM business_data GROUP BY region",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 28.9,
+          "chart": {
+            "type": "scatter",
+            "x_col": "orders",
+            "y_col": "active_customers",
+            "z_col": null,
+            "label_col": "region"
+          },
+          "data": {
+            "sql": "SELECT region, ROUND(AVG(orders), 2) AS orders, ROUND(AVG(active_customers), 2) AS active_customers FROM business_data GROUP BY region",
+            "columns": [
+              "region",
+              "orders",
+              "active_customers"
+            ],
+            "rows": [
+              {
+                "region": "APAC",
+                "orders": 21.86,
+                "active_customers": 67.59
+              },
+              {
+                "region": "Europe",
+                "orders": 24.51,
+                "active_customers": 75.41
+              },
+              {
+                "region": "LATAM",
+                "orders": 17.77,
+                "active_customers": 56.03
+              },
+              {
+                "region": "North America",
+                "orders": 30.6,
+                "active_customers": 93.82
+              }
+            ],
+            "row_count": 4,
+            "truncated": false,
+            "execution_ms": 14.02,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 4 region segments, North America leads orders at 30.60, while LATAM trails at 17.77 (average: 23.69).",
+            "root_cause_hypothesis": "The 72.2% spread between North America and LATAM suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark North America's acquisition and retention playbook, and audit LATAM for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T11:35:51.258284+00:00"
+        },
         {
           "id": "7869ac55",
           "title": "Monthly revenue trend over time",
@@ -170,6 +414,62 @@
       "is_sample": false,
       "notebook_cells": [
         {
+          "id": "b0a921e3",
+          "title": "Compare total sales 1 vs total sales across client name",
+          "note": "",
+          "pinned": false,
+          "question": "Compare total sales 1 vs total sales across client name",
+          "sql": "SELECT client_name, ROUND(AVG(total_sales), 2) AS total_sales, ROUND(AVG(total_sales_1), 2) AS total_sales_1 FROM business_data GROUP BY client_name",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 28.6,
+          "chart": {
+            "type": "scatter",
+            "x_col": "total_sales",
+            "y_col": "total_sales_1",
+            "z_col": null,
+            "label_col": "client_name"
+          },
+          "data": {
+            "sql": "SELECT client_name, ROUND(AVG(total_sales), 2) AS total_sales, ROUND(AVG(total_sales_1), 2) AS total_sales_1 FROM business_data GROUP BY client_name",
+            "columns": [
+              "client_name",
+              "total_sales",
+              "total_sales_1"
+            ],
+            "rows": [
+              {
+                "client_name": "Beta Ltd",
+                "total_sales": 950.0,
+                "total_sales_1": 150.0
+              },
+              {
+                "client_name": "Acme Corp",
+                "total_sales": null,
+                "total_sales_1": 200.0
+              },
+              {
+                "client_name": "Caf\u00e9 M\u00fcller",
+                "total_sales": 1200.5,
+                "total_sales_1": 100.0
+              }
+            ],
+            "row_count": 3,
+            "truncated": false,
+            "execution_ms": 13.2,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 3 client name segments, Caf\u00e9 M\u00fcller leads total sales at 1,200.50, while Beta Ltd trails at 950.00 (average: 1,075.25).",
+            "root_cause_hypothesis": "The 26.4% spread between Caf\u00e9 M\u00fcller and Beta Ltd suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark Caf\u00e9 M\u00fcller's acquisition and retention playbook, and audit Beta Ltd for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T11:14:18.648640+00:00"
+        },
+        {
           "id": "7f798034",
           "title": "Compare average total sales by client name",
           "note": "",
@@ -280,62 +580,6 @@
             "recommended_action": "Benchmark Caf\u00e9 M\u00fcller's acquisition and retention playbook, and audit Beta Ltd for conversion bottlenecks or elevated churn/refund exposure."
           },
           "created_at": "2026-12-26T10:45:44.567521+00:00"
-        },
-        {
-          "id": "180ffa7d",
-          "title": "Show total total sales 1 by client name",
-          "note": "",
-          "pinned": false,
-          "question": "Show total total sales 1 by client name",
-          "sql": "SELECT client_name, ROUND(SUM(total_sales), 2) AS total_total_sales, COUNT(*) AS record_count FROM business_data GROUP BY client_name ORDER BY total_total_sales DESC LIMIT 50",
-          "attempts": 1,
-          "correction_log": [],
-          "provider_used": "local_fallback",
-          "mode": "cloud",
-          "verified": true,
-          "llm_latency_ms": 17.8,
-          "chart": {
-            "type": "bar",
-            "x_col": "client_name",
-            "y_col": "total_total_sales",
-            "z_col": null,
-            "label_col": null
-          },
-          "data": {
-            "sql": "SELECT client_name, ROUND(SUM(total_sales), 2) AS total_total_sales, COUNT(*) AS record_count FROM business_data GROUP BY client_name ORDER BY total_total_sales DESC LIMIT 50",
-            "columns": [
-              "client_name",
-              "total_total_sales",
-              "record_count"
-            ],
-            "rows": [
-              {
-                "client_name": "Caf\u00e9 M\u00fcller",
-                "total_total_sales": 1200.5,
-                "record_count": 1
-              },
-              {
-                "client_name": "Beta Ltd",
-                "total_total_sales": 950.0,
-                "record_count": 1
-              },
-              {
-                "client_name": "Acme Corp",
-                "total_total_sales": null,
-                "record_count": 1
-              }
-            ],
-            "row_count": 3,
-            "truncated": false,
-            "execution_ms": 11.42,
-            "cached": false
-          },
-          "insight": {
-            "observation": "Across 3 client name segments, Caf\u00e9 M\u00fcller leads total total sales at 1,200.50, while Beta Ltd trails at 950.00 (average: 1,075.25).",
-            "root_cause_hypothesis": "The 26.4% spread between Caf\u00e9 M\u00fcller and Beta Ltd suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
-            "recommended_action": "Benchmark Caf\u00e9 M\u00fcller's acquisition and retention playbook, and audit Beta Ltd for conversion bottlenecks or elevated churn/refund exposure."
-          },
-          "created_at": "2026-12-26T10:45:32.870247+00:00"
         }
       ]
     },
@@ -11034,6 +11278,99 @@
             "recommended_action": "Benchmark 1.724251569's acquisition and retention playbook, and audit 1.639280607 for conversion bottlenecks or elevated churn/refund exposure."
           },
           "created_at": "2026-12-26T10:47:21.688553+00:00"
+        }
+      ]
+    },
+    {
+      "id": "marketing_campaign_69fe14",
+      "name": "marketing_campaign.csv",
+      "filename": "marketing_campaign.csv",
+      "file_path": "C:\\Users\\LAVISHA OBEROI\\OneDrive\\Desktop\\MetricMind-AI\\MetricMind-AI\\backend\\datasets_store\\marketing_campaign_69fe14.csv",
+      "row_count": 2240,
+      "column_count": 29,
+      "created_at": "2026-12-26T11:46:39.954466+00:00",
+      "is_sample": false,
+      "notebook_cells": [
+        {
+          "id": "ff58477c",
+          "title": "Compare average z revenue by marital status",
+          "note": "",
+          "pinned": false,
+          "question": "Compare average z revenue by marital status",
+          "sql": "SELECT marital_status, ROUND(AVG(z_revenue), 2) AS avg_z_revenue, COUNT(*) AS record_count FROM business_data GROUP BY marital_status ORDER BY avg_z_revenue DESC LIMIT 50",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 46.5,
+          "chart": {
+            "type": "bar",
+            "x_col": "marital_status",
+            "y_col": "avg_z_revenue",
+            "z_col": null,
+            "label_col": null
+          },
+          "data": {
+            "sql": "SELECT marital_status, ROUND(AVG(z_revenue), 2) AS avg_z_revenue, COUNT(*) AS record_count FROM business_data GROUP BY marital_status ORDER BY avg_z_revenue DESC LIMIT 50",
+            "columns": [
+              "marital_status",
+              "avg_z_revenue",
+              "record_count"
+            ],
+            "rows": [
+              {
+                "marital_status": "Divorced",
+                "avg_z_revenue": 11.0,
+                "record_count": 232
+              },
+              {
+                "marital_status": "Widow",
+                "avg_z_revenue": 11.0,
+                "record_count": 77
+              },
+              {
+                "marital_status": "Absurd",
+                "avg_z_revenue": 11.0,
+                "record_count": 2
+              },
+              {
+                "marital_status": "Together",
+                "avg_z_revenue": 11.0,
+                "record_count": 580
+              },
+              {
+                "marital_status": "Alone",
+                "avg_z_revenue": 11.0,
+                "record_count": 3
+              },
+              {
+                "marital_status": "Married",
+                "avg_z_revenue": 11.0,
+                "record_count": 864
+              },
+              {
+                "marital_status": "Single",
+                "avg_z_revenue": 11.0,
+                "record_count": 480
+              },
+              {
+                "marital_status": "YOLO",
+                "avg_z_revenue": 11.0,
+                "record_count": 2
+              }
+            ],
+            "row_count": 8,
+            "truncated": false,
+            "execution_ms": 12.66,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 8 marital status segments, Divorced leads avg z revenue at 11.00, while YOLO trails at 11.00 (average: 11.00).",
+            "root_cause_hypothesis": "The 0.0% spread between Divorced and YOLO suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark Divorced's acquisition and retention playbook, and audit YOLO for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T11:46:43.776250+00:00"
         }
       ]
     }

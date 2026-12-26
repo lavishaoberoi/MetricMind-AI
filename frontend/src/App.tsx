@@ -40,6 +40,7 @@ export function App() {
   const [cellsByDataset, setCellsByDataset] = useState<Record<string, QueryResponse[]>>({});
   const [loadingEda, setLoadingEda] = useState(true);
   const [notebookFilter, setNotebookFilter] = useState<NotebookFilter>('all');
+  const [autoQuery, setAutoQuery] = useState<{ id: number; prompt: string } | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [powerBiOpen, setPowerBiOpen] = useState(false);
@@ -224,6 +225,7 @@ export function App() {
               onQueryExecuted={() => setLastQueryTs(Date.now())}
               filter={notebookFilter}
               onFilterChange={setNotebookFilter}
+              autoQuery={autoQuery}
             />
           )}
 
@@ -235,7 +237,19 @@ export function App() {
             />
           )}
 
-          {activeSection === 'schema' && <SchemaProfilingView eda={eda} />}
+          {activeSection === 'schema' && (
+            <SchemaProfilingView
+              eda={eda}
+              onInvestigateCorrelation={(colA, colB) => {
+                setNotebookFilter('all');
+                setActiveSection('notebook');
+                setAutoQuery({
+                  id: Date.now(),
+                  prompt: `Compare ${colA.replace(/_/g, ' ')} vs ${colB.replace(/_/g, ' ')} scatter`,
+                });
+              }}
+            />
+          )}
 
           {activeSection === 'glossary' && <BusinessGlossaryView />}
 

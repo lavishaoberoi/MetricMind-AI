@@ -14,6 +14,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+from data_cleaner import clean_dataframe, sanitize_column_names
 from data_generator import SAMPLE_DATA_PATH, generate_sample_dataset
 from dataset_library import (
     SAMPLE_DATASET_ID,
@@ -32,24 +33,6 @@ FORBIDDEN_SQL_KEYWORDS = re.compile(
 )
 
 MAX_RESULT_ROWS = 2000
-
-
-def sanitize_column_names(columns: list[Any]) -> list[str]:
-    """Normalize column names into safe, unique snake_case SQL identifiers."""
-    seen: dict[str, int] = {}
-    cleaned: list[str] = []
-    for idx, col in enumerate(columns):
-        base = re.sub(r"[^a-zA-Z0-9_]+", "_", str(col).strip().lower()).strip("_")
-        if not base or base[0].isdigit():
-            base = f"col_{base or idx}"
-        if base in seen:
-            seen[base] += 1
-            name = f"{base}_{seen[base]}"
-        else:
-            seen[base] = 0
-            name = base
-        cleaned.append(name)
-    return cleaned
 
 
 def validate_readonly_sql(sql: str) -> str:
@@ -89,6 +72,7 @@ class DuckDBEngine:
         self.dataset_id = SAMPLE_DATASET_ID
         self.dataset_name = "sample_business_data.csv"
         self.dataset_hash = ""
+        self.cleaning_report: dict[str, Any] = {"cleaned_rows_dropped": 0}
         self.df: pd.DataFrame = pd.DataFrame()
         self._eda_cache: dict[str, dict[str, Any]] = {}
         self._anomaly_cache: dict[str, dict[tuple[str, float], dict[str, Any]]] = {}
@@ -143,13 +127,9 @@ class DuckDBEngine:
 
         with self._lock:
             try:
-                staged = df.copy()
-                staged.columns = sanitize_column_names(list(staged.columns))
-                for col in staged.columns:
-                    if staged[col].dtype == object and ("date" in col or "time" in col):
-                        parsed = pd.to_datetime(staged[col], errors="coerce")
-                        if parsed.notna().sum() >= len(staged) * 0.7:
-                            staged[col] = parsed.dt.strftime("%Y-%m-%d")
+                staged, report = clean_dataframe(df)
+                if staged.empty or len(staged.columns) == 0:
+                    raise ValueError("Dataset has no usable rows after cleaning.")
 
                 # Validate in an isolated ephemeral DuckDB connection before swapping
                 staging_conn = duckdb.connect(database=":memory:")
@@ -161,7 +141,8 @@ class DuckDBEngine:
 
                 entry = register_uploaded_dataset(staged, filename=Path(filename).name)
                 self.dataset_id = entry["id"]
-                return self.set_dataframe(staged, dataset_name=entry["name"])
+                self.cleaning_report = report
+                return self.set_dataframe(staged, dataset_name=entry["name"], cleaning_report=report)
             except Exception as exc:
                 # Rollback to previous active dataset
                 if prev_df is not None:
@@ -210,20 +191,21 @@ class DuckDBEngine:
             raise ValueError(f"Unable to parse Excel workbook: {exc}") from exc
         raise ValueError("Excel workbook has no non-empty sheets.")
 
-    def set_dataframe(self, df: pd.DataFrame, dataset_name: str) -> pd.DataFrame:
-        """Normalize columns, parse date columns, and register in DuckDB."""
-        df = df.copy()
-        df.columns = sanitize_column_names(list(df.columns))
+    def set_dataframe(
+        self,
+        df: pd.DataFrame,
+        dataset_name: str,
+        cleaning_report: dict[str, Any] | None = None,
+    ) -> pd.DataFrame:
+        """Clean, normalize columns, and register DataFrame in DuckDB."""
+        if cleaning_report is None:
+            cleaned_df, report = clean_dataframe(df)
+        else:
+            cleaned_df, report = df.copy(), cleaning_report
 
-        # Auto-parse likely date columns
-        for col in df.columns:
-            if df[col].dtype == object and ("date" in col or "time" in col):
-                parsed = pd.to_datetime(df[col], errors="coerce")
-                if parsed.notna().sum() >= len(df) * 0.7:
-                    df[col] = parsed.dt.strftime("%Y-%m-%d")
-
-        self.df = df
+        self.df = cleaned_df
         self.dataset_name = dataset_name
+        self.cleaning_report = report
         self.conn.register(self.table_name, self.df)
 
         # Compute deterministic dataset hash for in-memory caching
@@ -245,7 +227,11 @@ class DuckDBEngine:
 
         h = self.dataset_hash
         if h not in self._eda_cache:
-            self._eda_cache[h] = run_automated_eda(self.df, self.dataset_name)
+            self._eda_cache[h] = run_automated_eda(
+                self.df,
+                self.dataset_name,
+                cleaned_rows_dropped=int(self.cleaning_report.get("cleaned_rows_dropped", 0)),
+            )
 
         anom_bucket = self._anomaly_cache.setdefault(h, {})
         numeric_cols = self._eda_cache[h].get("numeric_columns", [])

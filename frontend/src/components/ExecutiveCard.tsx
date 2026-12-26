@@ -1,15 +1,18 @@
 import React from 'react';
 import { Eye, Lightbulb, Target } from 'lucide-react';
 import type { ExecutiveInsight } from '../types';
+import { HighlightText } from './HighlightText';
 
 interface ExecutiveCardProps {
   insight: ExecutiveInsight;
   title?: string;
+  searchQuery?: string;
 }
 
 export const ExecutiveCard: React.FC<ExecutiveCardProps> = ({
   insight,
   title = 'Executive Recommendation',
+  searchQuery = '',
 }) => {
   return (
     <div className="rounded-xl border border-[#FACC15]/60 dark:border-[#FACC15]/30 bg-[#FEF9C3]/75 dark:bg-[#FACC15]/[0.08] p-4">
@@ -27,7 +30,7 @@ export const ExecutiveCard: React.FC<ExecutiveCardProps> = ({
             Observation
           </div>
           <p className="text-xs leading-relaxed text-[#09090B] dark:text-[#FAFAFA]">
-            {insight.observation}
+            <HighlightText text={insight.observation} query={searchQuery} />
           </p>
         </div>
 
@@ -37,7 +40,7 @@ export const ExecutiveCard: React.FC<ExecutiveCardProps> = ({
             Root Cause Hypothesis
           </div>
           <p className="text-xs leading-relaxed text-[#09090B] dark:text-[#FAFAFA]">
-            {insight.root_cause_hypothesis}
+            <HighlightText text={insight.root_cause_hypothesis} query={searchQuery} />
           </p>
         </div>
 
@@ -47,7 +50,7 @@ export const ExecutiveCard: React.FC<ExecutiveCardProps> = ({
             Recommended Action
           </div>
           <p className="text-xs leading-relaxed text-[#09090B] dark:text-[#FAFAFA]">
-            {insight.recommended_action}
+            <HighlightText text={insight.recommended_action} query={searchQuery} />
           </p>
         </div>
       </div>

@@ -27,6 +27,7 @@ export interface ColumnProfile {
   mean?: number | null;
   std?: number | null;
   top_values?: string[];
+  histogram_bins?: number[];
 }
 
 export interface EdaResponse {
@@ -42,6 +43,15 @@ export interface EdaResponse {
   top_correlations: CorrelationPair[];
   profiles: ColumnProfile[];
   suggested_prompts?: string[];
+  sample_rows?: Record<string, unknown>[];
+  cleaned_rows_dropped?: number;
+  health_warnings?: string[];
+  data_health?: {
+    duplicate_rows: number;
+    columns_with_missing: { name: string; missing: number; missing_pct: number }[];
+    small_sample_warning: boolean;
+    cleaned_rows_dropped?: number;
+  };
 }
 
 export interface ExecutiveInsight {

@@ -132,7 +132,11 @@ def _kpi_relevance_score(col_name: str, series: pd.Series) -> tuple[int, int]:
     return (tier, non_null)
 
 
-def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
+def run_automated_eda(
+    df: pd.DataFrame,
+    dataset_name: str,
+    cleaned_rows_dropped: int = 0,
+) -> dict[str, Any]:
     """Compute summary stats, 4 executive KPI cards, top correlations, and column profiles."""
     row_count = int(len(df))
     col_count = int(len(df.columns))
@@ -192,12 +196,15 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
                     pairs.append((c1, c2, float(val)))
         pairs.sort(key=lambda x: abs(x[2]), reverse=True)
         for c1, c2, val in pairs[:6]:
+            abs_v = abs(val)
+            level = "Strong" if abs_v >= 0.6 else "Moderate" if abs_v >= 0.3 else "Weak"
+            direction = "Positive" if val >= 0 else "Negative"
             correlations.append(
                 {
                     "col_a": c1,
                     "col_b": c2,
                     "correlation": round(val, 3),
-                    "strength": "Strong" if abs(val) >= 0.6 else "Moderate" if abs(val) >= 0.3 else "Weak",
+                    "strength": f"{level} {direction}",
                 }
             )
 
@@ -215,12 +222,22 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
             "unique": unique,
         }
         if is_numeric_dtype(s):
-            clean = pd.to_numeric(s, errors="coerce").dropna()
+            clean = pd.to_numeric(s, errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
             profile["kind"] = "numeric"
             profile["min"] = round(float(clean.min()), 2) if len(clean) else None
             profile["max"] = round(float(clean.max()), 2) if len(clean) else None
             profile["mean"] = round(float(clean.mean()), 2) if len(clean) else None
             profile["std"] = round(float(clean.std(ddof=0)), 2) if len(clean) else None
+            if len(clean) > 0:
+                counts, _ = np.histogram(clean.to_numpy(dtype=float), bins=8)
+                max_c = int(counts.max()) if len(counts) else 0
+                profile["histogram_bins"] = (
+                    [int(round((c / max_c) * 100)) for c in counts]
+                    if max_c > 0
+                    else [0] * 8
+                )
+            else:
+                profile["histogram_bins"] = [0] * 8
         else:
             profile["kind"] = "datetime" if str(col) == date_col else "categorical"
             if str(col) == date_col:
@@ -266,6 +283,29 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
     if not suggested_prompts and top_num:
         suggested_prompts.append(f"Show summary statistics for {top_num.replace('_', ' ')}")
 
+    # Data Health & Quality Checks + Local First-25-Rows Preview (never sent to LLMs)
+    duplicate_rows = int(df.duplicated().sum()) if row_count > 0 else 0
+    columns_with_missing = [
+        {"name": p["name"], "missing": p["missing"], "missing_pct": p["missing_pct"]}
+        for p in profiles
+        if p["missing"] > 0
+    ]
+    preview_df = df.head(25).replace([np.inf, -np.inf], np.nan)
+    preview_df = preview_df.astype(object).where(pd.notna(preview_df), None)
+    sample_rows = preview_df.to_dict(orient="records")
+
+    health_warnings: list[str] = []
+    if cleaned_rows_dropped > 0:
+        health_warnings.append(
+            f"Auto-cleaned {cleaned_rows_dropped} blank or sparse metadata/footer rows on import."
+        )
+    if duplicate_rows > 0:
+        health_warnings.append(f"Detected {duplicate_rows} duplicate rows.")
+    if row_count < 30:
+        health_warnings.append(
+            f"Small sample size (n = {row_count} < 30): Pearson correlations may reflect small-sample noise."
+        )
+
     return _sanitize_json(
         {
             "dataset_name": dataset_name,
@@ -277,7 +317,18 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
             "numeric_columns": numeric_cols,
             "kpis": kpis,
             "top_correlations": correlations,
+            "correlations": correlations,
             "profiles": profiles,
+            "column_profiles": profiles,
             "suggested_prompts": suggested_prompts[:4],
+            "sample_rows": sample_rows,
+            "cleaned_rows_dropped": cleaned_rows_dropped,
+            "health_warnings": health_warnings,
+            "data_health": {
+                "duplicate_rows": duplicate_rows,
+                "columns_with_missing": columns_with_missing,
+                "small_sample_warning": row_count < 30,
+                "cleaned_rows_dropped": cleaned_rows_dropped,
+            },
         }
     )
