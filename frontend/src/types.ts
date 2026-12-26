@@ -171,6 +171,8 @@ export interface DatasetSummary {
   created_at: string;
   is_sample: boolean;
   cell_count: number;
+  pinned_count?: number;
+  pinned_titles?: { id: string; title: string }[];
 }
 
 export interface DatasetsListResponse {

@@ -20,6 +20,8 @@ import type { AISettings, ConversationTurn, QueryResponse } from '../types';
 import { DynamicChart } from './DynamicChart';
 import { ExecutiveCard } from './ExecutiveCard';
 
+export type NotebookFilter = 'all' | 'pinned' | 'verified';
+
 interface QueryWorkspaceProps {
   datasetId: string;
   cells: QueryResponse[];
@@ -28,6 +30,8 @@ interface QueryWorkspaceProps {
   aiSettings: AISettings;
   isDark: boolean;
   onQueryExecuted: () => void;
+  filter: NotebookFilter;
+  onFilterChange: (next: NotebookFilter) => void;
 }
 
 export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
@@ -38,6 +42,8 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   aiSettings,
   isDark,
   onQueryExecuted,
+  filter,
+  onFilterChange,
 }) => {
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,6 +56,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const [draftTitle, setDraftTitle] = useState('');
   const [draftNote, setDraftNote] = useState('');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [boardCopied, setBoardCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -162,25 +169,90 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setTimeout(() => setCopiedIdx(null), 1600);
   };
 
+  const pinnedCells = cells.filter((c) => !!c.pinned);
+  const verifiedCells = cells.filter((c) => !!c.verified);
+  const visibleCells =
+    filter === 'pinned' ? pinnedCells : filter === 'verified' ? verifiedCells : cells;
+
+  const handleCopyBoardMarkdown = async () => {
+    const md = pinnedCells
+      .map((item, i) =>
+        [
+          `## ${i + 1}. ${item.title || item.question}`,
+          item.note ? `> **Analyst Note:** ${item.note}` : '',
+          `- **Observation:** ${item.insight.observation}`,
+          `- **Root Cause Hypothesis:** ${item.insight.root_cause_hypothesis}`,
+          `- **Recommended Action:** ${item.insight.recommended_action}`,
+          '',
+          '```sql',
+          item.sql,
+          '```',
+        ]
+          .filter(Boolean)
+          .join('\n')
+      )
+      .join('\n\n---\n\n');
+    await navigator.clipboard.writeText(md || '# Pinned Insights\n\nNo pinned insights yet.');
+    setBoardCopied(true);
+    setTimeout(() => setBoardCopied(false), 1800);
+  };
+
   return (
     <div className="relative space-y-5">
-      {/* Notebook Thread Context Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+      {/* Segmented Filter Tabs + Thread Context Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="inline-flex p-1 rounded-xl bg-white dark:bg-[#121215] border border-[#E4E4E7] dark:border-white/[0.08]">
+          {[
+            { id: 'all' as const, label: 'All Cells', count: cells.length },
+            { id: 'pinned' as const, label: 'Pinned Insights', count: pinnedCells.length },
+            { id: 'verified' as const, label: 'Verified Metrics', count: verifiedCells.length },
+          ].map((tab) => {
+            const active = filter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onFilterChange(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]'
+                    : 'text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA]'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] tabular-nums">
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex items-center gap-2 text-xs">
+          {filter === 'pinned' && pinnedCells.length > 0 && (
+            <button
+              type="button"
+              onClick={handleCopyBoardMarkdown}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-[#09090B] text-white dark:bg-[#FAFAFA] dark:text-[#09090B] cursor-pointer"
+            >
+              <Share2 className="w-3 h-3" />
+              {boardCopied ? 'Copied Board!' : 'Copy Board as Markdown'}
+            </button>
+          )}
           <span className="px-2.5 py-1 rounded-full border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] font-mono text-[11px] text-[#71717A] tabular-nums">
             Context: <strong className="text-[#09090B] dark:text-[#FAFAFA]">{conversationContext.length}/3 turns</strong>
           </span>
+          {conversationContext.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setConversationContext([])}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              New Thread
+            </button>
+          )}
         </div>
-        {conversationContext.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setConversationContext([])}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3 h-3" />
-            New Thread / Clear Context
-          </button>
-        )}
       </div>
 
       {error && (
@@ -217,35 +289,44 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         </article>
       )}
 
-      {cells.length === 0 && !pendingQuestion ? (
+      {visibleCells.length === 0 && !pendingQuestion ? (
         <div className="rounded-xl border border-dashed border-[#E4E4E7] dark:border-white/[0.1] bg-white dark:bg-[#121215] p-10 text-center">
           <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center mx-auto mb-3">
             <Sparkles className="w-5 h-5" />
           </div>
           <h3 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
-            Interactive Analytics Notebook
+            {filter === 'pinned'
+              ? 'No Pinned Insights Yet'
+              : filter === 'verified'
+              ? 'No Verified Metrics Yet'
+              : 'Interactive Analytics Notebook'}
           </h3>
           <p className="mt-1 text-xs text-[#71717A] max-w-md mx-auto leading-relaxed">
-            MetricMind translates plain-English questions into read-only DuckDB SQL using
-            schema-only metadata (Zero-Row Exposure), renders interactive charts, and generates
-            executive recommendations.
+            {filter === 'pinned'
+              ? 'Click the Pin button on any analytical card to bookmark it to your executive presentation board.'
+              : filter === 'verified'
+              ? 'Click Verify & Save Metric on any analytical card to cache it for 0ms instant future lookups.'
+              : 'MetricMind translates plain-English questions into read-only DuckDB SQL using schema-only metadata (Zero-Row Exposure), renders interactive charts, and generates executive recommendations.'}
           </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {suggestedPrompts.map((sq) => (
-              <button
-                key={sq}
-                type="button"
-                onClick={() => submitQuery(sq)}
-                className="text-xs px-3 py-1.5 rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-[#38BDF8] transition-colors cursor-pointer"
-              >
-                {sq}
-              </button>
-            ))}
-          </div>
+          {filter === 'all' && (
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {suggestedPrompts.map((sq) => (
+                <button
+                  key={sq}
+                  type="button"
+                  onClick={() => submitQuery(sq)}
+                  className="text-xs px-3 py-1.5 rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] hover:border-[#09090B] dark:hover:border-[#38BDF8] transition-colors cursor-pointer"
+                >
+                  {sq}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-5">
-          {cells.map((item, idx) => {
+          {visibleCells.map((item) => {
+            const idx = cells.indexOf(item);
             const sqlOpen = !!openSqlMap[idx];
             const cellNumber = cells.length - idx;
             const isEditing = editingIdx === idx;
@@ -340,13 +421,17 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                       type="button"
                       onClick={() => handleTogglePin(idx, item)}
                       title={item.pinned ? 'Unpin Insight' : 'Pin Insight'}
-                      className={`p-1.5 rounded-lg border cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                         item.pinned
-                          ? 'bg-[#FCE7F3] text-[#9D174D] border-[#F472B6]/40 dark:bg-[#F472B6]/15 dark:text-[#F472B6]'
+                          ? 'bg-[#FEF9C3] text-[#854D0E] border-[#FACC15]/70 dark:bg-[#FACC15]/20 dark:text-[#FACC15] dark:border-[#FACC15]/40'
                           : 'border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#09090B] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA]'
                       }`}
                     >
-                      <Bookmark className="w-3.5 h-3.5" />
+                      <Bookmark
+                        className="w-3.5 h-3.5"
+                        fill={item.pinned ? 'currentColor' : 'none'}
+                      />
+                      {item.pinned ? 'Pinned' : 'Pin'}
                     </button>
                     <button
                       type="button"

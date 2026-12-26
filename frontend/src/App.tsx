@@ -16,7 +16,7 @@ import { DatasetsView } from './components/DatasetsView';
 import { KpiHeader } from './components/KpiHeader';
 import { PowerBiModal } from './components/PowerBiModal';
 import { PrivacyPayloadInspector } from './components/PrivacyPayloadModal';
-import { QueryWorkspace } from './components/QueryWorkspace';
+import { QueryWorkspace, type NotebookFilter } from './components/QueryWorkspace';
 import { SchemaProfilingView } from './components/SchemaProfilingView';
 import { Sidebar, type NavSection } from './components/Sidebar';
 import type { AISettings, DatasetSummary, EdaResponse, QueryResponse } from './types';
@@ -39,6 +39,7 @@ export function App() {
   const [activeDatasetId, setActiveDatasetId] = useState<string>('sample_business_data');
   const [cellsByDataset, setCellsByDataset] = useState<Record<string, QueryResponse[]>>({});
   const [loadingEda, setLoadingEda] = useState(true);
+  const [notebookFilter, setNotebookFilter] = useState<NotebookFilter>('all');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [powerBiOpen, setPowerBiOpen] = useState(false);
@@ -83,7 +84,7 @@ export function App() {
     loadInitial();
   }, [loadInitial]);
 
-  const handleSelectDataset = async (datasetId: string) => {
+  const handleSelectDataset = async (datasetId: string, openPinned = false) => {
     setUploadError(null);
     setLoadingEda(true);
     try {
@@ -92,6 +93,7 @@ export function App() {
       setActiveDatasetId(res.dataset_id);
       setCellsByDataset((prev) => ({ ...prev, [res.dataset_id]: res.cells }));
       await refreshDatasets();
+      setNotebookFilter(openPinned ? 'pinned' : 'all');
       setActiveSection('notebook');
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Failed to switch dataset');
@@ -220,6 +222,8 @@ export function App() {
               aiSettings={aiSettings}
               isDark={isDark}
               onQueryExecuted={() => setLastQueryTs(Date.now())}
+              filter={notebookFilter}
+              onFilterChange={setNotebookFilter}
             />
           )}
 

@@ -1,5 +1,5 @@
 {
-  "active_dataset_id": "apple_quality_3096d3",
+  "active_dataset_id": "sample_business_data",
   "datasets": [
     {
       "id": "sample_business_data",
@@ -416,7 +416,7 @@
           "id": "2ba925db",
           "title": "Compare size vs weight across acidity",
           "note": "",
-          "pinned": false,
+          "pinned": true,
           "question": "Compare size vs weight across acidity",
           "sql": "SELECT acidity, ROUND(AVG(size), 2) AS size, ROUND(AVG(weight), 2) AS weight FROM business_data GROUP BY acidity",
           "attempts": 1,

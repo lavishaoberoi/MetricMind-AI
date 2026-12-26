@@ -103,6 +103,8 @@ def list_datasets(meta_path: Path = DATASETS_META_PATH) -> dict[str, Any]:
     registry = _load_registry(meta_path)
     summaries = []
     for d in registry["datasets"]:
+        cells = d.get("notebook_cells", [])
+        pinned_cells = [c for c in cells if c.get("pinned")]
         summaries.append(
             {
                 "id": d["id"],
@@ -112,7 +114,12 @@ def list_datasets(meta_path: Path = DATASETS_META_PATH) -> dict[str, Any]:
                 "column_count": d["column_count"],
                 "created_at": d["created_at"],
                 "is_sample": bool(d.get("is_sample", False)),
-                "cell_count": len(d.get("notebook_cells", [])),
+                "cell_count": len(cells),
+                "pinned_count": len(pinned_cells),
+                "pinned_titles": [
+                    {"id": c.get("id", ""), "title": c.get("title") or c.get("question", "")}
+                    for c in pinned_cells[:4]
+                ],
             }
         )
     return {

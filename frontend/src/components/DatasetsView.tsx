@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Bookmark,
   Check,
   Download,
   ExternalLink,
@@ -14,7 +15,7 @@ import type { DatasetSummary } from '../types';
 interface DatasetsViewProps {
   datasets: DatasetSummary[];
   activeDatasetId: string;
-  onActivate: (datasetId: string) => void;
+  onActivate: (datasetId: string, openPinned?: boolean) => void;
   onRename: (datasetId: string, name: string) => Promise<void>;
   onDelete: (datasetId: string) => Promise<void>;
   onUploadFile: (file: File) => void;
@@ -146,9 +147,37 @@ export const DatasetsView: React.FC<DatasetsViewProps> = ({
                   <span>Added {dateLabel}</span>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F8F9FA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-white/[0.08] text-[11px] font-mono text-[#09090B] dark:text-[#FAFAFA] tabular-nums">
-                  {d.cell_count} saved analytical {d.cell_count === 1 ? 'cell' : 'cells'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F8F9FA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-white/[0.08] text-[11px] font-mono text-[#09090B] dark:text-[#FAFAFA] tabular-nums">
+                    {d.cell_count} saved {d.cell_count === 1 ? 'cell' : 'cells'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#FEF9C3] dark:bg-[#FACC15]/15 text-[#854D0E] dark:text-[#FACC15] text-[11px] font-semibold tabular-nums">
+                    <Bookmark className="w-3 h-3" fill="currentColor" />
+                    {d.pinned_count || 0} pinned
+                  </span>
                 </div>
+
+                {d.pinned_titles && d.pinned_titles.length > 0 && (
+                  <div className="rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] p-2.5 space-y-1.5">
+                    {d.pinned_titles.map((pt) => (
+                      <div
+                        key={pt.id}
+                        className="flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <span className="truncate text-[#09090B] dark:text-[#FAFAFA] font-medium">
+                          • {pt.title}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onActivate(d.id, true)}
+                          className="shrink-0 text-[10px] font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline cursor-pointer"
+                        >
+                          Jump to Insight →
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Actions */}
