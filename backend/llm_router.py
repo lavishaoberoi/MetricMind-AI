@@ -273,22 +273,24 @@ def _deterministic_sql_fallback(
     # Check Business Glossary match first
     glossary_expr, glossary_alias, glossary_filter = _match_glossary_metric(q, glossary_terms, cols)
 
-    # Identify target metric from question (or inherit from prior turn on follow-up)
+    # Identify target metric from question (matching exact, spaced, or token substrings)
     metric = prior_metric or default_metric
+    q_tokens = set(re.findall(r"[a-z0-9]+", q))
     for nc in numeric_cols:
-        if nc.replace("_", " ") in q or nc in q:
+        nc_spaced = nc.replace("_", " ")
+        if nc_spaced in q or nc in q:
             metric = nc
             break
-    if "refund" in q and "refunds" in cols and not glossary_expr:
-        metric = "refunds"
-    elif "churn" in q and "churn" in cols and not glossary_expr:
-        metric = "churn"
-    elif "cac" in q and "cac" in cols and not glossary_expr:
-        metric = "cac"
-    elif "order" in q and "orders" in cols:
-        metric = "orders"
+        nc_tokens = [t for t in nc.split("_") if len(t) >= 3]
+        if any(t in q_tokens or t in q for t in nc_tokens):
+            metric = nc
+            break
 
-    is_rate = metric in ("churn", "cac") or "rate" in metric or "avg" in q or "average" in q
+    is_rate = (
+        metric in ("churn", "cac", "income")
+        or any(k in metric for k in ("rate", "pct", "avg", "mean", "margin"))
+        or any(k in q for k in ("avg ", "average ", "mean "))
+    )
     agg_fn = "AVG" if is_rate else "SUM"
     metric_expr = glossary_expr or f"ROUND({agg_fn}({metric}), 2)"
     metric_alias = glossary_alias or (f"avg_{metric}" if is_rate else f"total_{metric}")
@@ -303,10 +305,22 @@ def _deterministic_sql_fallback(
     unique_wheres = [w for w in where_parts if not (w in seen_w or seen_w.add(w))]
     where_sql = f" WHERE {' AND '.join(unique_wheres)}" if unique_wheres else ""
 
-    # Identify grouping dimension
+    # Identify grouping dimension (categorical or low-cardinality numeric)
+    low_card_nums = [
+        c["name"]
+        for c in schema.get("columns", [])
+        if c.get("semantic_type") == "numeric" and int(c.get("unique_count", 999)) <= 15
+    ]
+    all_dims = cat_cols + low_card_nums
+
     group_col = None
-    for cc in cat_cols:
-        if cc.replace("_", " ") in q or cc in q:
+    for cc in all_dims:
+        cc_spaced = cc.replace("_", " ")
+        if cc_spaced in q or cc in q:
+            group_col = cc
+            break
+        cc_tokens = [t for t in cc.split("_") if len(t) >= 3]
+        if any(t in q_tokens for t in cc_tokens):
             group_col = cc
             break
     if not group_col and is_followup and prior_group:
@@ -324,7 +338,13 @@ def _deterministic_sql_fallback(
         return {"sql": sql, "chart_type": "heatmap", "x_col": c1, "y_col": c2, "z_col": metric_alias}
 
     # Scatter if comparing two numeric metrics ("vs", "correlation", "scatter", "relationship")
-    mentioned_nums = [nc for nc in numeric_cols if nc.replace("_", " ") in q or nc in q]
+    mentioned_nums = [
+        nc
+        for nc in numeric_cols
+        if nc.replace("_", " ") in q
+        or nc in q
+        or any(t in q_tokens for t in nc.split("_") if len(t) >= 3)
+    ]
     if (len(mentioned_nums) >= 2 and any(k in q for k in ("vs", "versus", "correlat", "scatter", "relationship", "against"))):
         x_m, y_m = mentioned_nums[0], mentioned_nums[1]
         dim = group_col or (cat_cols[0] if cat_cols else None)
@@ -341,7 +361,7 @@ def _deterministic_sql_fallback(
     if date_col and any(k in q for k in ("trend", "over time", "monthly", "month", "daily", "week", "growth", "time")):
         if "month" in q:
             sql = (
-                f"SELECT STRFTIME(CAST({date_col} AS DATE), '%Y-%m') AS period, "
+                f"SELECT STRFTIME(TRY_CAST({date_col} AS DATE), '%Y-%m') AS period, "
                 f"{metric_expr} AS {metric_alias} "
                 f"FROM {table}{where_sql} GROUP BY period ORDER BY period ASC"
             )
@@ -353,18 +373,25 @@ def _deterministic_sql_fallback(
         return {"sql": sql, "chart_type": "line", "x_col": date_col, "y_col": metric_alias}
 
     # Categorical breakdown
-    if group_col or cat_cols:
-        dim = group_col or cat_cols[0]
+    if group_col or all_dims:
+        dim = group_col or all_dims[0]
         order_dir = "ASC" if any(k in q for k in ("lowest", "worst", "bottom", "least")) else "DESC"
         sql = (
             f"SELECT {dim}, {metric_expr} AS {metric_alias}, COUNT(*) AS record_count "
-            f"FROM {table}{where_sql} GROUP BY {dim} ORDER BY {metric_alias} {order_dir}"
+            f"FROM {table}{where_sql} GROUP BY {dim} ORDER BY {metric_alias} {order_dir} LIMIT 50"
         )
         return {"sql": sql, "chart_type": "bar", "x_col": dim, "y_col": metric_alias}
 
-    # Fallback summary query
-    sql = f"SELECT * FROM {table}{where_sql} LIMIT 50"
-    return {"sql": sql, "chart_type": "bar", "x_col": col_names[0], "y_col": metric}
+    # Clean numeric summary fallback if no categorical/date dimensions exist
+    if numeric_cols:
+        sql = (
+            f"SELECT COUNT(*) AS total_rows, ROUND(SUM({metric}), 2) AS total_{metric}, "
+            f"ROUND(AVG({metric}), 2) AS avg_{metric} FROM {table}{where_sql}"
+        )
+        return {"sql": sql, "chart_type": "bar", "x_col": "total_rows", "y_col": f"total_{metric}"}
+
+    sql = f"SELECT * FROM {table} LIMIT 50"
+    return {"sql": sql, "chart_type": "bar", "x_col": col_names[0], "y_col": col_names[0]}
 
 
 def generate_sql_plan(

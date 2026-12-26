@@ -78,32 +78,50 @@ def detect_anomalies(
     if metric not in df.columns:
         numeric_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
         if not numeric_cols:
-            raise ValueError("No numeric columns available for anomaly detection.")
+            return {
+                "metric": metric,
+                "date_column": None,
+                "no_date_column": True,
+                "message": "No numeric columns available for anomaly detection in this dataset.",
+                "z_threshold": z_threshold,
+                "series": [],
+                "anomalies": [],
+                "summary": {"total_points": 0, "anomaly_count": 0},
+            }
         metric = str(numeric_cols[0])
 
     date_col = _find_date_column(df)
+    if not date_col:
+        return {
+            "metric": metric,
+            "date_column": None,
+            "no_date_column": True,
+            "message": "No date/time column detected in this dataset — time-series anomaly scanning was skipped.",
+            "z_threshold": z_threshold,
+            "series": [],
+            "anomalies": [],
+            "summary": {"total_points": 0, "anomaly_count": 0},
+        }
+
     is_rate = any(k in metric.lower() for k in ("churn", "rate", "cac"))
 
-    if date_col:
-        temp = df[[date_col, metric]].copy()
-        temp[date_col] = pd.to_datetime(temp[date_col], errors="coerce")
-        temp = temp.dropna(subset=[date_col, metric])
-        agg_series = (
-            temp.groupby(date_col)[metric].mean()
-            if is_rate
-            else temp.groupby(date_col)[metric].sum()
-        ).sort_index()
-        dates = [d.strftime("%Y-%m-%d") for d in agg_series.index]
-        values = agg_series.to_numpy(dtype=float)
-    else:
-        series = pd.to_numeric(df[metric], errors="coerce").dropna()
-        dates = [f"Row {i}" for i in range(len(series))]
-        values = series.to_numpy(dtype=float)
+    temp = df[[date_col, metric]].copy()
+    temp[date_col] = pd.to_datetime(temp[date_col], errors="coerce")
+    temp[metric] = pd.to_numeric(temp[metric], errors="coerce").replace([np.inf, -np.inf], np.nan)
+    temp = temp.dropna(subset=[date_col, metric])
+    agg_series = (
+        temp.groupby(date_col)[metric].mean()
+        if is_rate
+        else temp.groupby(date_col)[metric].sum()
+    ).sort_index()
+    dates = [d.strftime("%Y-%m-%d") for d in agg_series.index]
+    values = agg_series.to_numpy(dtype=float)
 
     if len(values) < 5:
         return {
             "metric": metric,
             "date_column": date_col,
+            "no_date_column": False,
             "z_threshold": z_threshold,
             "series": [],
             "anomalies": [],
@@ -186,6 +204,7 @@ def detect_anomalies(
     return {
         "metric": metric,
         "date_column": date_col,
+        "no_date_column": False,
         "z_threshold": z_threshold,
         "series": series_out,
         "anomalies": anomalies_out,

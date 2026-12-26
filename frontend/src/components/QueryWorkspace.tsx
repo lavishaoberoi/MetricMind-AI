@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Bookmark,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -8,30 +9,32 @@ import {
   Command,
   CornerDownLeft,
   Loader2,
+  Pencil,
   RotateCcw,
+  Share2,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { runNlQuery, verifyAndSaveMetric } from '../api';
+import { runNlQuery, updateNotebookCell, verifyAndSaveMetric } from '../api';
 import type { AISettings, ConversationTurn, QueryResponse } from '../types';
 import { DynamicChart } from './DynamicChart';
 import { ExecutiveCard } from './ExecutiveCard';
 
 interface QueryWorkspaceProps {
+  datasetId: string;
+  cells: QueryResponse[];
+  onCellsChange: (next: QueryResponse[]) => void;
+  suggestedPrompts: string[];
   aiSettings: AISettings;
   isDark: boolean;
   onQueryExecuted: () => void;
 }
 
-const SUGGESTED_QUESTIONS = [
-  'Show total revenue by region',
-  'Monthly revenue trend over time',
-  'Average churn by product category',
-  'Revenue heatmap by region and channel',
-  'Compare CAC vs revenue across channels',
-];
-
 export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
+  datasetId,
+  cells,
+  onCellsChange,
+  suggestedPrompts,
   aiSettings,
   isDark,
   onQueryExecuted,
@@ -40,11 +43,21 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
   const [loading, setLoading] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [history, setHistory] = useState<QueryResponse[]>([]);
   const [conversationContext, setConversationContext] = useState<ConversationTurn[]>([]);
   const [verifiedMap, setVerifiedMap] = useState<Record<number, boolean>>({});
   const [openSqlMap, setOpenSqlMap] = useState<Record<number, boolean>>({});
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftNote, setDraftNote] = useState('');
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setConversationContext([]);
+    setEditingIdx(null);
+    setError(null);
+    setVerifiedMap({});
+  }, [datasetId]);
 
   // Cmd+K / Ctrl+K focus shortcut
   useEffect(() => {
@@ -68,7 +81,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setError(null);
     try {
       const res = await runNlQuery(trimmed, aiSettings, conversationContext);
-      setHistory((prev) => [res, ...prev]);
+      onCellsChange([res, ...cells]);
       setConversationContext((prev) =>
         [...prev, { question: trimmed, sql: res.sql }].slice(-3)
       );
@@ -85,10 +98,68 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
     setError(null);
     try {
       await verifyAndSaveMetric(item);
+      if (item.id) {
+        await updateNotebookCell(datasetId, item.id, { verified: true });
+      }
       setVerifiedMap((prev) => ({ ...prev, [idx]: true }));
+      onCellsChange(
+        cells.map((c, i) => (i === idx ? { ...c, verified: true } : c))
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to verify and save metric');
     }
+  };
+
+  const handleTogglePin = async (idx: number, item: QueryResponse) => {
+    const nextPinned = !item.pinned;
+    if (item.id) {
+      await updateNotebookCell(datasetId, item.id, { pinned: nextPinned });
+    }
+    onCellsChange(
+      cells.map((c, i) => (i === idx ? { ...c, pinned: nextPinned } : c))
+    );
+  };
+
+  const startEdit = (idx: number, item: QueryResponse) => {
+    setEditingIdx(idx);
+    setDraftTitle(item.title || item.question);
+    setDraftNote(item.note || '');
+  };
+
+  const saveEdit = async (idx: number, item: QueryResponse) => {
+    if (item.id) {
+      await updateNotebookCell(datasetId, item.id, {
+        title: draftTitle.trim() || item.question,
+        note: draftNote.trim(),
+      });
+    }
+    onCellsChange(
+      cells.map((c, i) =>
+        i === idx
+          ? { ...c, title: draftTitle.trim() || item.question, note: draftNote.trim() }
+          : c
+      )
+    );
+    setEditingIdx(null);
+  };
+
+  const handleCopyMarkdown = async (idx: number, item: QueryResponse) => {
+    const md = [
+      `### ${item.title || item.question}`,
+      item.note ? `> Note: ${item.note}` : '',
+      `- **Observation:** ${item.insight.observation}`,
+      `- **Root Cause Hypothesis:** ${item.insight.root_cause_hypothesis}`,
+      `- **Recommended Action:** ${item.insight.recommended_action}`,
+      '',
+      '```sql',
+      item.sql,
+      '```',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    await navigator.clipboard.writeText(md);
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 1600);
   };
 
   return (
@@ -125,7 +196,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#F8F9FA] dark:bg-white/[0.06] text-[#71717A] border border-[#E4E4E7] dark:border-white/[0.08]">
-                  CELL {history.length + 1}
+                  CELL {cells.length + 1}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -146,7 +217,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         </article>
       )}
 
-      {history.length === 0 && !pendingQuestion ? (
+      {cells.length === 0 && !pendingQuestion ? (
         <div className="rounded-xl border border-dashed border-[#E4E4E7] dark:border-white/[0.1] bg-white dark:bg-[#121215] p-10 text-center">
           <div className="w-10 h-10 rounded-xl bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[#0284C7] dark:text-[#38BDF8] flex items-center justify-center mx-auto mb-3">
             <Sparkles className="w-5 h-5" />
@@ -160,7 +231,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
             executive recommendations.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {SUGGESTED_QUESTIONS.map((sq) => (
+            {suggestedPrompts.map((sq) => (
               <button
                 key={sq}
                 type="button"
@@ -174,18 +245,19 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         </div>
       ) : (
         <div className="space-y-5">
-          {history.map((item, idx) => {
+          {cells.map((item, idx) => {
             const sqlOpen = !!openSqlMap[idx];
-            const cellNumber = history.length - idx;
+            const cellNumber = cells.length - idx;
+            const isEditing = editingIdx === idx;
             return (
               <article
-                key={idx}
+                key={item.id || idx}
                 className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] border-l-[3px] border-l-[#38BDF8] bg-white dark:bg-[#121215] p-5 space-y-4"
               >
                 {/* Notebook Cell Header */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2 mb-1">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#F8F9FA] dark:bg-white/[0.06] text-[#71717A] border border-[#E4E4E7] dark:border-white/[0.08]">
                         CELL {cellNumber}
                       </span>
@@ -199,17 +271,92 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
                           Verified Metric (0ms LLM Latency)
                         </span>
                       )}
+                      {item.pinned && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FCE7F3] text-[#9D174D] dark:bg-[#F472B6]/15 dark:text-[#F472B6]">
+                          Pinned
+                        </span>
+                      )}
                       <span className="text-[11px] font-mono text-[#71717A]">
                         {item.provider_used} · {item.attempts}/3 attempts
                       </span>
                     </div>
-                    <h3 className="text-base font-semibold tracking-tight text-[#09090B] dark:text-[#FAFAFA]">
-                      {item.question}
-                    </h3>
+
+                    {isEditing ? (
+                      <div className="mt-2 space-y-2 max-w-xl">
+                        <input
+                          type="text"
+                          value={draftTitle}
+                          onChange={(e) => setDraftTitle(e.target.value)}
+                          placeholder="Insight title..."
+                          className="w-full px-2.5 py-1.5 rounded-lg text-sm font-semibold bg-[#F8F9FA] dark:bg-[#09090B] border border-[#0284C7] text-[#09090B] dark:text-[#FAFAFA]"
+                        />
+                        <input
+                          type="text"
+                          value={draftNote}
+                          onChange={(e) => setDraftNote(e.target.value)}
+                          placeholder="Add analyst note..."
+                          className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#F8F9FA] dark:bg-[#09090B] border border-[#E4E4E7] dark:border-white/[0.1] text-[#09090B] dark:text-[#FAFAFA]"
+                        />
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(idx, item)}
+                            className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#09090B] text-white dark:bg-[#FAFAFA] dark:text-[#09090B] cursor-pointer"
+                          >
+                            Save Note
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingIdx(null)}
+                            className="px-2.5 py-1 rounded-md text-[11px] text-[#71717A] cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h3 className="text-base font-semibold tracking-tight text-[#09090B] dark:text-[#FAFAFA]">
+                          {item.title || item.question}
+                        </h3>
+                        {item.note && (
+                          <p className="mt-1 text-xs text-[#71717A] italic">Note: {item.note}</p>
+                        )}
+                      </>
+                    )}
                   </div>
 
-                  {/* Verify & Save + Collapsible SQL */}
-                  <div className="flex items-center gap-2">
+                  {/* Verify, Pin, Edit, Share + Collapsible SQL */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(idx, item)}
+                      title="Edit Title / Note"
+                      className="p-1.5 rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#09090B] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePin(idx, item)}
+                      title={item.pinned ? 'Unpin Insight' : 'Pin Insight'}
+                      className={`p-1.5 rounded-lg border cursor-pointer ${
+                        item.pinned
+                          ? 'bg-[#FCE7F3] text-[#9D174D] border-[#F472B6]/40 dark:bg-[#F472B6]/15 dark:text-[#F472B6]'
+                          : 'border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#09090B] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA]'
+                      }`}
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyMarkdown(idx, item)}
+                      title="Copy Insight Markdown"
+                      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#09090B] text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] cursor-pointer"
+                    >
+                      <Share2 className="w-3 h-3" />
+                      {copiedIdx === idx ? 'Copied' : 'Share'}
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleVerifySave(idx, item)}
@@ -305,7 +452,7 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
         <div className="max-w-4xl mx-auto rounded-2xl border border-[#E4E4E7] dark:border-white/[0.12] bg-white/95 dark:bg-[#121215]/95 backdrop-blur-md shadow-[0_12px_40px_-10px_rgba(9,9,11,0.14)] p-2.5">
           {/* Pill Suggestions */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-2 px-1">
-            {SUGGESTED_QUESTIONS.slice(0, 4).map((sq) => (
+            {suggestedPrompts.map((sq) => (
               <button
                 key={sq}
                 type="button"

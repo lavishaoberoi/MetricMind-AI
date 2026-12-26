@@ -192,6 +192,9 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
 
     const summarySentence = useMemo(() => {
       if (!data) return null;
+      if (data.no_date_column && data.message) {
+        return data.message;
+      }
       const metricLabel = metric.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
       const count = data.summary.anomaly_count;
       if (count === 0 || data.anomalies.length === 0) {
@@ -258,18 +261,20 @@ export const AnomalyTab: React.FC<AnomalyTabProps> = React.memo(
         )}
 
         {/* Time-Series Chart */}
-        <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-4 relative">
-          {loading && !data && (
-            <div className="h-[320px] flex items-center justify-center text-xs text-[#71717A] gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Loading pre-computed anomaly scan...
-            </div>
-          )}
-          <div
-            ref={chartRef}
-            className={`w-full h-[320px] ${loading && !data ? 'hidden' : ''}`}
-          />
-        </div>
+        {!data?.no_date_column && (
+          <div className="rounded-xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-4 relative">
+            {loading && !data && (
+              <div className="h-[320px] flex items-center justify-center text-xs text-[#71717A] gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Loading pre-computed anomaly scan...
+              </div>
+            )}
+            <div
+              ref={chartRef}
+              className={`w-full h-[320px] ${loading && !data ? 'hidden' : ''}`}
+            />
+          </div>
+        )}
 
         {/* Root Cause Investigation Result */}
         {investigation && (

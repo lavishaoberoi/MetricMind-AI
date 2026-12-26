@@ -26,9 +26,11 @@ export interface ColumnProfile {
   max?: number | string | null;
   mean?: number | null;
   std?: number | null;
+  top_values?: string[];
 }
 
 export interface EdaResponse {
+  dataset_id?: string;
   dataset_name: string;
   row_count: number;
   column_count: number;
@@ -39,6 +41,7 @@ export interface EdaResponse {
   kpis: KpiCard[];
   top_correlations: CorrelationPair[];
   profiles: ColumnProfile[];
+  suggested_prompts?: string[];
 }
 
 export interface ExecutiveInsight {
@@ -48,6 +51,10 @@ export interface ExecutiveInsight {
 }
 
 export interface QueryResponse {
+  id?: string;
+  title?: string;
+  note?: string;
+  pinned?: boolean;
   question: string;
   sql: string;
   attempts: number;
@@ -101,6 +108,8 @@ export interface AnomalyEvent {
 export interface AnomalyResponse {
   metric: string;
   date_column: string | null;
+  no_date_column?: boolean;
+  message?: string;
   z_threshold: number;
   series: AnomalyPoint[];
   anomalies: AnomalyEvent[];
@@ -151,6 +160,22 @@ export interface GlossaryTerm {
   sql_expression: string;
   description: string;
   active: boolean;
+}
+
+export interface DatasetSummary {
+  id: string;
+  name: string;
+  filename: string;
+  row_count: number;
+  column_count: number;
+  created_at: string;
+  is_sample: boolean;
+  cell_count: number;
+}
+
+export interface DatasetsListResponse {
+  active_dataset_id: string;
+  datasets: DatasetSummary[];
 }
 
 export interface ConversationTurn {

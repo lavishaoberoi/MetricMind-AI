@@ -182,3 +182,47 @@ def test_verified_query_cache_and_powerbi_export(tmp_path):
     tagged = build_anomaly_tagged_dataframe(engine.df, anomalies)
     assert {"is_anomaly", "anomaly_severity", "anomaly_trigger"}.issubset(set(tagged.columns))
     assert tagged["is_anomaly"].sum() > 0
+
+
+def test_bulletproof_csv_excel_upload_and_atomic_rollback():
+    import io
+    from eda_engine import run_automated_eda
+
+    engine = DuckDBEngine()
+    assert engine.dataset_name == "sample_business_data.csv"
+
+    # 1. Messy cp1252 semicolon-delimited CSV with duplicate headers, special chars, NaN, and no date column
+    messy_csv = (
+        "Client Name;Total Sales ($);Total Sales ($);Margin %\n"
+        "Café Müller;1200.50;100;15.2\n"
+        "Acme Corp;;200;\n"
+        "Beta Ltd;950.00;150;22.4\n"
+    ).encode("cp1252")
+    df_csv = engine.load_uploaded_file("messy_sales.csv", messy_csv)
+    assert len(df_csv) == 3
+    eda_csv = engine.get_cached_eda()
+    assert len(eda_csv["kpis"]) >= 2
+    anom_no_date = engine.get_cached_anomalies("total_sales", 2.5)
+    assert anom_no_date.get("no_date_column") is True
+
+    # 2. Multi-sheet Excel (.xlsx) with empty first sheet and second sheet containing Inf
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        pd.DataFrame().to_excel(writer, sheet_name="EmptySheet", index=False)
+        pd.DataFrame(
+            {
+                "Order Date": ["2026-01-01", "2026-01-02", "2026-01-03"],
+                "Gross Revenue": [1000.0, float("inf"), 1500.0],
+                "Region": ["West", "East", "West"],
+            }
+        ).to_excel(writer, sheet_name="DataSheet", index=False)
+    df_xlsx = engine.load_uploaded_file("multi_sheet.xlsx", buf.getvalue())
+    assert len(df_xlsx) == 3
+    eda_xlsx = run_automated_eda(df_xlsx, "multi_sheet.xlsx")
+    assert eda_xlsx["kpis"][0]["value"] == 2500.0
+
+    # 3. Invalid upload triggers atomic rollback keeping multi_sheet.xlsx active
+    with pytest.raises(ValueError):
+        engine.load_uploaded_file("bad.txt", b"not a csv or excel")
+    assert engine.dataset_name == "multi_sheet.xlsx"
+    assert len(engine.df) == 3

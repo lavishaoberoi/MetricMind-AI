@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
-import { fetchEda, resetSampleDataset, uploadDataset } from './api';
+import {
+  activateDataset,
+  deleteDataset,
+  fetchDatasets,
+  fetchEda,
+  fetchNotebookCells,
+  renameDataset,
+  uploadDataset,
+} from './api';
 import { AISettingsDrawer } from './components/AISettingsDrawer';
 import { AnomalyTab } from './components/AnomalyTab';
 import { BusinessGlossaryView } from './components/BusinessGlossaryView';
+import { DatasetsView } from './components/DatasetsView';
 import { KpiHeader } from './components/KpiHeader';
 import { PowerBiModal } from './components/PowerBiModal';
 import { PrivacyPayloadInspector } from './components/PrivacyPayloadModal';
 import { QueryWorkspace } from './components/QueryWorkspace';
 import { SchemaProfilingView } from './components/SchemaProfilingView';
 import { Sidebar, type NavSection } from './components/Sidebar';
-import type { AISettings, EdaResponse } from './types';
+import type { AISettings, DatasetSummary, EdaResponse, QueryResponse } from './types';
 
 const SECTION_TITLES: Record<NavSection, string> = {
+  datasets: 'Datasets & Saved Work',
   notebook: 'Analytics Notebook',
   anomalies: 'Anomaly Monitor',
   schema: 'Data Explorer',
@@ -21,11 +31,13 @@ const SECTION_TITLES: Record<NavSection, string> = {
 };
 
 export function App() {
-  // Default Crisp Light Mode
   const [isDark, setIsDark] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('notebook');
   const [eda, setEda] = useState<EdaResponse | null>(null);
+  const [datasets, setDatasets] = useState<DatasetSummary[]>([]);
+  const [activeDatasetId, setActiveDatasetId] = useState<string>('sample_business_data');
+  const [cellsByDataset, setCellsByDataset] = useState<Record<string, QueryResponse[]>>({});
   const [loadingEda, setLoadingEda] = useState(true);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -46,26 +58,59 @@ export function App() {
     else root.classList.remove('dark');
   }, [isDark]);
 
-  const loadEda = useCallback(async () => {
+  const refreshDatasets = useCallback(async () => {
+    const list = await fetchDatasets();
+    setDatasets(list.datasets);
+    return list;
+  }, []);
+
+  const loadInitial = useCallback(async () => {
     setLoadingEda(true);
     try {
-      const data = await fetchEda();
-      setEda(data);
+      const [edaData, dsList] = await Promise.all([fetchEda(), fetchDatasets()]);
+      setEda(edaData);
+      setDatasets(dsList.datasets);
+      const id = edaData.dataset_id || dsList.active_dataset_id || 'sample_business_data';
+      setActiveDatasetId(id);
+      const savedCells = await fetchNotebookCells(id);
+      setCellsByDataset((prev) => ({ ...prev, [id]: savedCells }));
     } finally {
       setLoadingEda(false);
     }
   }, []);
 
   useEffect(() => {
-    loadEda();
-  }, [loadEda]);
+    loadInitial();
+  }, [loadInitial]);
+
+  const handleSelectDataset = async (datasetId: string) => {
+    setUploadError(null);
+    setLoadingEda(true);
+    try {
+      const res = await activateDataset(datasetId);
+      setEda(res.eda);
+      setActiveDatasetId(res.dataset_id);
+      setCellsByDataset((prev) => ({ ...prev, [res.dataset_id]: res.cells }));
+      await refreshDatasets();
+      setActiveSection('notebook');
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Failed to switch dataset');
+    } finally {
+      setLoadingEda(false);
+    }
+  };
 
   const handleFile = async (file: File) => {
     setUploadError(null);
     setLoadingEda(true);
     try {
       const next = await uploadDataset(file);
+      const nextId = next.dataset_id || activeDatasetId;
       setEda(next);
+      setActiveDatasetId(nextId);
+      setCellsByDataset((prev) => ({ ...prev, [nextId]: [] }));
+      await refreshDatasets();
+      setActiveSection('notebook');
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
@@ -73,37 +118,43 @@ export function App() {
     }
   };
 
-  const handleResetSample = async () => {
-    setUploadError(null);
-    setLoadingEda(true);
-    try {
-      const next = await resetSampleDataset();
-      setEda(next);
-    } finally {
-      setLoadingEda(false);
+  const handleRenameDataset = async (datasetId: string, name: string) => {
+    await renameDataset(datasetId, name);
+    await refreshDatasets();
+    if (datasetId === activeDatasetId && eda) {
+      setEda({ ...eda, dataset_name: name });
     }
   };
 
+  const handleDeleteDataset = async (datasetId: string) => {
+    await deleteDataset(datasetId);
+    const list = await refreshDatasets();
+    if (datasetId === activeDatasetId) {
+      await handleSelectDataset(list.active_dataset_id || 'sample_business_data');
+    }
+  };
+
+  const activeCells = cellsByDataset[activeDatasetId] || [];
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] transition-colors">
-      {/* Left Collapsible Sidebar Rail */}
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         activeSection={activeSection}
         onSelectSection={setActiveSection}
         eda={eda}
+        datasets={datasets}
+        activeDatasetId={activeDatasetId}
+        onSelectDataset={handleSelectDataset}
         onUploadFile={handleFile}
-        onResetSample={handleResetSample}
         onOpenSettings={() => setSettingsOpen(true)}
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
         lastQueryTs={lastQueryTs}
       />
 
-      {/* Main Scrollable Workspace */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {/* Minimalist Editorial Top Bar */}
         <header className="sticky top-0 z-10 shrink-0 h-13 px-6 border-b border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA]/90 dark:bg-[#09090B]/90 backdrop-blur-md flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs">
             <span className="text-[#71717A]">MetricMind</span>
@@ -128,19 +179,44 @@ export function App() {
           </div>
         </header>
 
-        {/* Workspace Content */}
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
           {uploadError && (
-            <div className="mb-4 rounded-xl bg-[#FCE7F3] dark:bg-[#F472B6]/15 border border-[#F472B6]/40 px-4 py-2.5 text-xs font-medium text-[#9D174D] dark:text-[#F472B6]">
-              {uploadError}
+            <div className="mb-4 rounded-xl bg-[#FCE7F3] dark:bg-[#F472B6]/15 border border-[#F472B6]/40 px-4 py-2.5 text-xs font-medium text-[#9D174D] dark:text-[#F472B6] flex items-center justify-between gap-3">
+              <span>{uploadError}</span>
+              <button
+                type="button"
+                onClick={() => setUploadError(null)}
+                className="text-[11px] underline cursor-pointer shrink-0"
+              >
+                Dismiss
+              </button>
             </div>
           )}
 
-          {/* Minimalist Unified KPI Strip */}
           <KpiHeader eda={eda} loading={loadingEda} />
+
+          {activeSection === 'datasets' && (
+            <DatasetsView
+              datasets={datasets}
+              activeDatasetId={activeDatasetId}
+              onActivate={handleSelectDataset}
+              onRename={handleRenameDataset}
+              onDelete={handleDeleteDataset}
+              onUploadFile={handleFile}
+            />
+          )}
 
           {activeSection === 'notebook' && (
             <QueryWorkspace
+              datasetId={activeDatasetId}
+              cells={activeCells}
+              onCellsChange={(next) => {
+                setCellsByDataset((prev) => ({ ...prev, [activeDatasetId]: next }));
+                refreshDatasets();
+              }}
+              suggestedPrompts={
+                eda?.suggested_prompts || ['Show total revenue by region']
+              }
               aiSettings={aiSettings}
               isDark={isDark}
               onQueryExecuted={() => setLastQueryTs(Date.now())}
@@ -165,7 +241,6 @@ export function App() {
         </main>
       </div>
 
-      {/* Slide-over AI & BYOK Settings Drawer */}
       <AISettingsDrawer
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
@@ -173,7 +248,6 @@ export function App() {
         onChange={setAiSettings}
       />
 
-      {/* Power BI Integration & Export Hub Modal */}
       <PowerBiModal open={powerBiOpen} onClose={() => setPowerBiOpen(false)} />
     </div>
   );

@@ -2,10 +2,36 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 import numpy as np
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
+
+
+def _safe_float(val: Any, default: float | None = None) -> float | None:
+    """Convert numeric value to finite Python float, returning default on NaN/Inf."""
+    try:
+        f = float(val)
+        return f if math.isfinite(f) else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _sanitize_json(obj: Any) -> Any:
+    """Recursively replace NaN/Inf/numpy scalars so FastAPI JSON serialization never fails."""
+    if isinstance(obj, dict):
+        return {k: _sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_json(v) for v in obj]
+    if isinstance(obj, (float, np.floating)):
+        f = float(obj)
+        return f if math.isfinite(f) else None
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    return obj
 
 
 def _find_date_column(df: pd.DataFrame) -> str | None:
@@ -130,9 +156,11 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
         fmt = _infer_format(col)
         is_rate = fmt == "percent" or "cac" in col.lower()
         agg = "mean" if is_rate else "sum"
-        series = pd.to_numeric(df[col], errors="coerce").dropna()
-        val = float(series.mean()) if is_rate else float(series.sum())
+        clean = pd.to_numeric(df[col], errors="coerce").replace([np.inf, -np.inf], np.nan).dropna()
+        val = (_safe_float(clean.mean(), 0.0) if is_rate else _safe_float(clean.sum(), 0.0)) or 0.0
         growth, sparkline = _compute_growth_and_sparkline(df, col, date_col, agg=agg)
+        growth = _safe_float(growth, 0.0) or 0.0
+        sparkline = [_safe_float(v, 0.0) or 0.0 for v in sparkline]
         label = col.replace("_", " ").title()
         if is_rate and "avg" not in label.lower():
             label = f"Avg {label}"
@@ -199,17 +227,57 @@ def run_automated_eda(df: pd.DataFrame, dataset_name: str) -> dict[str, Any]:
                 parsed = pd.to_datetime(s, errors="coerce").dropna()
                 profile["min"] = parsed.min().strftime("%Y-%m-%d") if len(parsed) else None
                 profile["max"] = parsed.max().strftime("%Y-%m-%d") if len(parsed) else None
+            else:
+                profile["top_values"] = [
+                    str(v) for v in s.dropna().astype(str).value_counts().head(5).index.tolist()
+                ]
         profiles.append(profile)
 
-    return {
-        "dataset_name": dataset_name,
-        "row_count": row_count,
-        "column_count": col_count,
-        "missing_values": missing_total,
-        "missing_pct": missing_pct,
-        "date_column": date_col,
-        "numeric_columns": numeric_cols,
-        "kpis": kpis,
-        "top_correlations": correlations,
-        "profiles": profiles,
-    }
+    # Build dynamic prompt suggestions tailored to the active dataset's actual columns
+    cat_cols = [p["name"] for p in profiles if p.get("kind") == "categorical"]
+    top_num = kpis[0]["id"] if kpis else (numeric_cols[0] if numeric_cols else None)
+    second_num = kpis[1]["id"] if len(kpis) > 1 else (numeric_cols[1] if len(numeric_cols) > 1 else top_num)
+    top_cat = cat_cols[0] if cat_cols else None
+    second_cat = cat_cols[1] if len(cat_cols) > 1 else None
+
+    suggested_prompts: list[str] = []
+    if top_num and top_cat:
+        suggested_prompts.append(
+            f"Show total {top_num.replace('_', ' ')} by {top_cat.replace('_', ' ')}"
+        )
+    if second_num and (second_cat or top_cat):
+        dim = second_cat or top_cat
+        suggested_prompts.append(
+            f"Compare average {second_num.replace('_', ' ')} by {dim.replace('_', ' ')}"
+        )
+    if date_col and top_num:
+        suggested_prompts.append(
+            f"Monthly {top_num.replace('_', ' ')} trend over time"
+        )
+    if top_num and second_num and top_num != second_num:
+        suggested_prompts.append(
+            f"Compare {top_num.replace('_', ' ')} vs {second_num.replace('_', ' ')}"
+            + (f" across {top_cat.replace('_', ' ')}" if top_cat else "")
+        )
+    if top_num and top_cat and second_cat and len(suggested_prompts) < 4:
+        suggested_prompts.append(
+            f"Show {top_num.replace('_', ' ')} heatmap by {top_cat.replace('_', ' ')} and {second_cat.replace('_', ' ')}"
+        )
+    if not suggested_prompts and top_num:
+        suggested_prompts.append(f"Show summary statistics for {top_num.replace('_', ' ')}")
+
+    return _sanitize_json(
+        {
+            "dataset_name": dataset_name,
+            "row_count": row_count,
+            "column_count": col_count,
+            "missing_values": missing_total,
+            "missing_pct": missing_pct,
+            "date_column": date_col,
+            "numeric_columns": numeric_cols,
+            "kpis": kpis,
+            "top_correlations": correlations,
+            "profiles": profiles,
+            "suggested_prompts": suggested_prompts[:4],
+        }
+    )

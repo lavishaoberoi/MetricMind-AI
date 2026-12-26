@@ -2,6 +2,7 @@ import type {
   AISettings,
   AnomalyResponse,
   ConversationTurn,
+  DatasetsListResponse,
   EdaResponse,
   GlossaryTerm,
   PowerBiBundle,
@@ -150,6 +151,63 @@ export async function verifyAndSaveMetric(item: QueryResponse): Promise<void> {
 
 export async function fetchPowerBiBundle(): Promise<PowerBiBundle> {
   const res = await fetch('/api/powerbi/bundle');
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function fetchDatasets(): Promise<DatasetsListResponse> {
+  const res = await fetch('/api/datasets');
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function activateDataset(datasetId: string): Promise<{
+  dataset_id: string;
+  eda: EdaResponse;
+  cells: QueryResponse[];
+}> {
+  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}/activate`, {
+    method: 'POST',
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function renameDataset(datasetId: string, name: string): Promise<void> {
+  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function deleteDataset(datasetId: string): Promise<void> {
+  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+export async function fetchNotebookCells(datasetId: string): Promise<QueryResponse[]> {
+  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}/notebook`);
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+export async function updateNotebookCell(
+  datasetId: string,
+  cellId: string,
+  updates: { title?: string; note?: string; pinned?: boolean; verified?: boolean }
+): Promise<QueryResponse> {
+  const res = await fetch(
+    `/api/datasets/${encodeURIComponent(datasetId)}/notebook/cells/${encodeURIComponent(cellId)}`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates),
+    }
+  );
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }

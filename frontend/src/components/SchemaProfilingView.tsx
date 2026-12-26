@@ -65,12 +65,58 @@ export const SchemaProfilingView: React.FC<SchemaProfilingViewProps> = ({ eda })
                   </td>
                   <td className="py-2.5 pr-3 font-mono">{col.unique}</td>
                   <td className="py-2.5 pr-3 font-mono">{col.missing}</td>
-                  <td className="py-2.5 font-mono text-[11px] text-[#71717A]">
-                    {col.kind === 'numeric'
-                      ? `${col.min} .. ${col.max} (μ=${col.mean})`
-                      : col.kind === 'datetime'
-                      ? `${col.min} → ${col.max}`
-                      : `${col.unique} categories`}
+                  <td className="py-2.5 text-[11px] text-[#71717A]">
+                    {col.kind === 'numeric' ? (
+                      <span className="font-mono">
+                        {typeof col.min === 'number'
+                          ? col.min.toLocaleString('en-US', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                          : '—'}{' '}
+                        –{' '}
+                        {typeof col.max === 'number'
+                          ? col.max.toLocaleString('en-US', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })
+                          : '—'}{' '}
+                        •{' '}
+                        <span className="text-[#09090B] dark:text-[#FAFAFA] font-medium">
+                          Avg:{' '}
+                          {typeof col.mean === 'number'
+                            ? col.mean.toLocaleString('en-US', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })
+                            : '—'}
+                        </span>
+                      </span>
+                    ) : col.kind === 'datetime' ? (
+                      <span className="font-mono">
+                        {col.min} → {col.max}
+                      </span>
+                    ) : col.top_values && col.top_values.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {(col.unique > 5 ? col.top_values.slice(0, 4) : col.top_values).map(
+                          (val) => (
+                            <span
+                              key={val}
+                              className="px-1.5 py-0.5 rounded bg-[#F8F9FA] dark:bg-white/[0.06] border border-[#E4E4E7] dark:border-white/[0.08] text-[10px] text-[#09090B] dark:text-[#FAFAFA]"
+                            >
+                              {val}
+                            </span>
+                          )
+                        )}
+                        {col.unique > 5 && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#E0F2FE] dark:bg-[#38BDF8]/15 text-[10px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">
+                            +{col.unique - 4} more
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <span>{col.unique} categories</span>
+                    )}
                   </td>
                 </tr>
               ))}

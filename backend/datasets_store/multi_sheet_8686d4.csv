@@ -1,0 +1,4 @@
+order_date,gross_revenue,region
+2026-01-01,1000.0,West
+2026-01-02,inf,East
+2026-01-03,1500.0,West

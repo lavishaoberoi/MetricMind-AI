@@ -13,6 +13,17 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from anomaly_engine import investigate_anomaly_root_cause
+from dataset_library import (
+    delete_dataset,
+    delete_notebook_cell,
+    export_dataset_report_markdown,
+    get_dataset_entry,
+    get_notebook_cells,
+    list_datasets,
+    rename_dataset,
+    save_notebook_cell,
+    update_notebook_cell,
+)
 from db_engine import db_engine
 from glossary_store import (
     add_glossary_term,
@@ -76,6 +87,17 @@ class InvestigateRequest(BaseModel):
     date: str
 
 
+class RenameDatasetRequest(BaseModel):
+    name: str
+
+
+class UpdateCellRequest(BaseModel):
+    title: str | None = None
+    note: str | None = None
+    pinned: bool | None = None
+    verified: bool | None = None
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
     return {
@@ -92,7 +114,9 @@ def health_check() -> dict[str, Any]:
 
 @app.get("/api/eda")
 def get_eda() -> dict[str, Any]:
-    return db_engine.get_cached_eda()
+    eda = dict(db_engine.get_cached_eda())
+    eda["dataset_id"] = db_engine.dataset_id
+    return eda
 
 
 @app.post("/api/upload")
@@ -107,13 +131,101 @@ async def upload_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Failed to parse file: {exc}") from exc
 
-    return db_engine.get_cached_eda()
+    eda = dict(db_engine.get_cached_eda())
+    eda["dataset_id"] = db_engine.dataset_id
+    return eda
 
 
 @app.post("/api/reset-sample")
 def reset_sample_data() -> dict[str, Any]:
     db_engine.load_sample_data()
-    return db_engine.get_cached_eda()
+    eda = dict(db_engine.get_cached_eda())
+    eda["dataset_id"] = db_engine.dataset_id
+    return eda
+
+
+# --- Multi-Dataset Library & Per-Dataset Notebook Persistence ---
+
+@app.get("/api/datasets")
+def get_datasets() -> dict[str, Any]:
+    return list_datasets()
+
+
+@app.post("/api/datasets/{dataset_id}/activate")
+def activate_saved_dataset(dataset_id: str) -> dict[str, Any]:
+    try:
+        db_engine.activate_dataset(dataset_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    eda = dict(db_engine.get_cached_eda())
+    eda["dataset_id"] = db_engine.dataset_id
+    return {
+        "dataset_id": db_engine.dataset_id,
+        "eda": eda,
+        "cells": get_notebook_cells(db_engine.dataset_id),
+    }
+
+
+@app.patch("/api/datasets/{dataset_id}")
+def rename_saved_dataset(dataset_id: str, req: RenameDatasetRequest) -> dict[str, Any]:
+    updated = rename_dataset(dataset_id, req.name)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+    if db_engine.dataset_id == dataset_id:
+        db_engine.dataset_name = updated["name"]
+    return updated
+
+
+@app.delete("/api/datasets/{dataset_id}")
+def remove_saved_dataset(dataset_id: str) -> dict[str, Any]:
+    deleted = delete_dataset(dataset_id)
+    if not deleted:
+        raise HTTPException(status_code=400, detail="Cannot delete sample dataset or dataset not found.")
+    if db_engine.dataset_id == dataset_id:
+        db_engine.load_sample_data()
+    return {"deleted": True, "active_dataset_id": db_engine.dataset_id}
+
+
+@app.get("/api/datasets/{dataset_id}/notebook")
+def get_dataset_notebook(dataset_id: str) -> list[dict[str, Any]]:
+    return get_notebook_cells(dataset_id)
+
+
+@app.patch("/api/datasets/{dataset_id}/notebook/cells/{cell_id}")
+def patch_notebook_cell(
+    dataset_id: str, cell_id: str, req: UpdateCellRequest
+) -> dict[str, Any]:
+    updated = update_notebook_cell(dataset_id, cell_id, req.model_dump(exclude_none=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="Notebook cell not found.")
+    return updated
+
+
+@app.delete("/api/datasets/{dataset_id}/notebook/cells/{cell_id}")
+def remove_notebook_cell(dataset_id: str, cell_id: str) -> dict[str, bool]:
+    if not delete_notebook_cell(dataset_id, cell_id):
+        raise HTTPException(status_code=404, detail="Notebook cell not found.")
+    return {"deleted": True}
+
+
+@app.get("/api/datasets/{dataset_id}/export")
+def export_dataset_report(dataset_id: str, format: str = "md") -> Response:
+    entry = get_dataset_entry(dataset_id)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+    if format.lower() == "json":
+        import json
+        return Response(
+            content=json.dumps(entry, indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{dataset_id}_report.json"'},
+        )
+    md = export_dataset_report_markdown(dataset_id)
+    return Response(
+        content=md.encode("utf-8"),
+        media_type="text/markdown",
+        headers={"Content-Disposition": f'attachment; filename="{dataset_id}_report.md"'},
+    )
 
 
 @app.get("/api/privacy/last-payload")
@@ -142,19 +254,23 @@ def run_nl_query(
     verified_hit = find_verified_match(req.question, schema_hash=db_engine.dataset_hash)
     if verified_hit and not req.conversation_history:
         exec_result = db_engine.execute_query(verified_hit["sql_query"])
-        return {
-            "question": req.question,
-            "sql": exec_result["sql"],
-            "attempts": 0,
-            "correction_log": [],
-            "provider_used": "verified_cache",
-            "mode": config.mode,
-            "verified": True,
-            "llm_latency_ms": 0,
-            "chart": verified_hit.get("chart_config", {"type": "bar"}),
-            "data": exec_result,
-            "insight": verified_hit.get("executive_summary", {}),
-        }
+        saved_cell = save_notebook_cell(
+            db_engine.dataset_id,
+            {
+                "question": req.question,
+                "sql": exec_result["sql"],
+                "attempts": 0,
+                "correction_log": [],
+                "provider_used": "verified_cache",
+                "mode": config.mode,
+                "verified": True,
+                "llm_latency_ms": 0,
+                "chart": verified_hit.get("chart_config", {"type": "bar"}),
+                "data": exec_result,
+                "insight": verified_hit.get("executive_summary", {}),
+            },
+        )
+        return saved_cell
 
     active_glossary = get_active_glossary_terms()
     history_dicts = [t.model_dump() for t in req.conversation_history[-3:]]
@@ -171,7 +287,9 @@ def run_nl_query(
             provider=config.provider,
             mode=config.mode,
         )
-        return nl_bucket[nl_key]
+        cached_resp = dict(nl_bucket[nl_key])
+        saved_cell = save_notebook_cell(db_engine.dataset_id, cached_resp)
+        return saved_cell
 
     error_history: list[str] = []
     last_plan: dict[str, Any] = {}
@@ -235,7 +353,8 @@ def run_nl_query(
     }
     if not x_custom_api_key:
         nl_bucket[nl_key] = response_payload
-    return response_payload
+    saved_cell = save_notebook_cell(db_engine.dataset_id, response_payload)
+    return saved_cell
 
 
 @app.get("/api/anomalies")

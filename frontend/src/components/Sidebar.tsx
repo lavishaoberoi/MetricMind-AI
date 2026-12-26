@@ -5,19 +5,19 @@ import {
   ChevronDown,
   Database,
   FileSpreadsheet,
+  FolderKanban,
   Lock,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  RotateCcw,
   Settings,
   Sparkles,
   Sun,
   Upload,
 } from 'lucide-react';
-import type { EdaResponse } from '../types';
+import type { DatasetSummary, EdaResponse } from '../types';
 
-export type NavSection = 'notebook' | 'anomalies' | 'schema' | 'glossary' | 'payload';
+export type NavSection = 'datasets' | 'notebook' | 'anomalies' | 'schema' | 'glossary' | 'payload';
 
 interface SidebarProps {
   collapsed: boolean;
@@ -25,8 +25,10 @@ interface SidebarProps {
   activeSection: NavSection;
   onSelectSection: (section: NavSection) => void;
   eda: EdaResponse | null;
+  datasets: DatasetSummary[];
+  activeDatasetId: string;
+  onSelectDataset: (datasetId: string) => void;
   onUploadFile: (file: File) => void;
-  onResetSample: () => void;
   onOpenSettings: () => void;
   isDark: boolean;
   onToggleTheme: () => void;
@@ -39,8 +41,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   activeSection,
   onSelectSection,
   eda,
+  datasets,
+  activeDatasetId,
+  onSelectDataset,
   onUploadFile,
-  onResetSample,
   onOpenSettings,
   isDark,
   onToggleTheme,
@@ -50,6 +54,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isDragging, setIsDragging] = useState(false);
 
   const navItems: { id: NavSection; label: string; icon: React.ReactNode }[] = [
+    {
+      id: 'datasets',
+      label: 'Datasets & Saved Work',
+      icon: <FolderKanban className="w-4 h-4 shrink-0" />,
+    },
     {
       id: 'notebook',
       label: 'Analytics Notebook',
@@ -163,6 +172,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             {datasetOpen && (
               <div className="mt-1.5 p-2 rounded-lg border border-[#E4E4E7] dark:border-white/[0.1] bg-white dark:bg-[#121215] shadow-lg space-y-2">
+                {/* Saved Datasets Quick Switcher */}
+                {datasets.length > 0 && (
+                  <div className="space-y-1 max-h-40 overflow-y-auto">
+                    {datasets.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectDataset(d.id);
+                          setDatasetOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-[11px] text-left cursor-pointer transition-colors ${
+                          d.id === activeDatasetId
+                            ? 'bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] font-semibold'
+                            : 'text-[#09090B] dark:text-[#FAFAFA] hover:bg-[#F8F9FA] dark:hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <span className="truncate font-mono">{d.name}</span>
+                        <span className="text-[10px] opacity-75 shrink-0 tabular-nums">
+                          {d.cell_count}c
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
                 <label
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -178,17 +213,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       setDatasetOpen(false);
                     }
                   }}
-                  className={`flex flex-col items-center justify-center gap-1 p-3 rounded-md border border-dashed text-center cursor-pointer transition-colors ${
+                  className={`flex flex-col items-center justify-center gap-1 p-2.5 rounded-md border border-dashed text-center cursor-pointer transition-colors ${
                     isDragging
                       ? 'border-[#0284C7] bg-[#E0F2FE]/60 text-[#0284C7]'
                       : 'border-[#E4E4E7] dark:border-white/[0.12] hover:border-[#09090B] dark:hover:border-white/40 text-[#71717A]'
                   }`}
                 >
-                  <Upload className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" />
+                  <Upload className="w-3.5 h-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
                   <span className="text-[11px] font-medium text-[#09090B] dark:text-[#FAFAFA]">
-                    Drop CSV / Excel
+                    + Upload CSV / Excel
                   </span>
-                  <span className="text-[10px]">or click to browse</span>
                   <input
                     type="file"
                     accept=".csv,.xlsx,.xls"
@@ -202,20 +236,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }}
                   />
                 </label>
-
-                {eda && eda.dataset_name !== 'sample_business_data.csv' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onResetSample();
-                      setDatasetOpen(false);
-                    }}
-                    className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md text-[11px] font-medium text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] hover:bg-[#F8F9FA] dark:hover:bg-white/[0.06] cursor-pointer"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Reset to Sample Data
-                  </button>
-                )}
               </div>
             )}
           </div>

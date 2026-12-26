@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,13 @@ import numpy as np
 import pandas as pd
 
 from data_generator import SAMPLE_DATA_PATH, generate_sample_dataset
+from dataset_library import (
+    SAMPLE_DATASET_ID,
+    ensure_sample_registered,
+    get_dataset_entry,
+    register_uploaded_dataset,
+    set_active_dataset_id,
+)
 
 
 FORBIDDEN_SQL_KEYWORDS = re.compile(
@@ -75,8 +83,10 @@ class DuckDBEngine:
     """Manages the active dataset and read-only DuckDB execution."""
 
     def __init__(self) -> None:
+        self._lock = threading.RLock()
         self.conn = duckdb.connect(database=":memory:")
         self.table_name = "business_data"
+        self.dataset_id = SAMPLE_DATASET_ID
         self.dataset_name = "sample_business_data.csv"
         self.dataset_hash = ""
         self.df: pd.DataFrame = pd.DataFrame()
@@ -91,22 +101,114 @@ class DuckDBEngine:
         if not SAMPLE_DATA_PATH.exists():
             generate_sample_dataset(SAMPLE_DATA_PATH)
         df = pd.read_csv(SAMPLE_DATA_PATH)
-        return self.set_dataframe(df, dataset_name="sample_business_data.csv")
+        self.dataset_id = SAMPLE_DATASET_ID
+        res = self.set_dataframe(df, dataset_name="sample_business_data.csv")
+        ensure_sample_registered(self.df)
+        set_active_dataset_id(SAMPLE_DATASET_ID)
+        return res
+
+    def activate_dataset(self, dataset_id: str) -> pd.DataFrame:
+        """Switch active DuckDB table to a saved dataset without losing any work."""
+        if dataset_id == SAMPLE_DATASET_ID:
+            return self.load_sample_data()
+        entry = get_dataset_entry(dataset_id)
+        if not entry:
+            raise ValueError(f"Dataset '{dataset_id}' not found.")
+        file_path = Path(entry.get("file_path", ""))
+        if not file_path.exists():
+            raise ValueError(f"Stored dataset file missing for '{entry.get('name')}'.")
+        df = pd.read_csv(file_path)
+        self.dataset_id = dataset_id
+        set_active_dataset_id(dataset_id)
+        return self.set_dataframe(df, dataset_name=entry["name"])
 
     def load_uploaded_file(self, filename: str, content: bytes) -> pd.DataFrame:
-        """Parse an uploaded CSV or Excel file and load it into DuckDB."""
+        """Atomically parse an uploaded CSV or Excel file, validate it, and load into DuckDB."""
         lower = filename.lower()
         if lower.endswith(".csv"):
-            df = pd.read_csv(io.BytesIO(content))
+            df = self._read_csv_bulletproof(content)
         elif lower.endswith((".xlsx", ".xls")):
-            df = pd.read_excel(io.BytesIO(content))
+            df = self._read_excel_bulletproof(content)
         else:
             raise ValueError("Unsupported file format. Please upload a .csv, .xlsx, or .xls file.")
 
+        df = df.dropna(how="all").dropna(axis=1, how="all")
         if df.empty or len(df.columns) == 0:
-            raise ValueError("Uploaded file contains no rows or columns.")
+            raise ValueError("Uploaded file contains no usable rows or columns.")
 
-        return self.set_dataframe(df, dataset_name=Path(filename).name)
+        # Snapshot current state for atomic rollback on any validation failure
+        prev_df = self.df.copy() if not self.df.empty else None
+        prev_name = self.dataset_name
+        prev_hash = self.dataset_hash
+
+        with self._lock:
+            try:
+                staged = df.copy()
+                staged.columns = sanitize_column_names(list(staged.columns))
+                for col in staged.columns:
+                    if staged[col].dtype == object and ("date" in col or "time" in col):
+                        parsed = pd.to_datetime(staged[col], errors="coerce")
+                        if parsed.notna().sum() >= len(staged) * 0.7:
+                            staged[col] = parsed.dt.strftime("%Y-%m-%d")
+
+                # Validate in an isolated ephemeral DuckDB connection before swapping
+                staging_conn = duckdb.connect(database=":memory:")
+                try:
+                    staging_conn.register("business_data_staging", staged)
+                    staging_conn.execute("SELECT COUNT(*) FROM business_data_staging").fetchall()
+                finally:
+                    staging_conn.close()
+
+                entry = register_uploaded_dataset(staged, filename=Path(filename).name)
+                self.dataset_id = entry["id"]
+                return self.set_dataframe(staged, dataset_name=entry["name"])
+            except Exception as exc:
+                # Rollback to previous active dataset
+                if prev_df is not None:
+                    self.df = prev_df
+                    self.dataset_name = prev_name
+                    self.dataset_hash = prev_hash
+                    self.conn.register(self.table_name, self.df)
+                raise ValueError(f"Failed to validate '{Path(filename).name}': {exc}") from exc
+
+    @staticmethod
+    def _read_csv_bulletproof(content: bytes) -> pd.DataFrame:
+        """Read CSV across common encodings and auto-detected delimiters."""
+        encodings = ("utf-8", "utf-8-sig", "cp1252", "latin-1")
+        last_err: Exception | None = None
+        for enc in encodings:
+            # First try auto-detected delimiter via python engine (handles ',', ';', '\t', '|')
+            for kwargs in (
+                {"encoding": enc},
+                {"encoding": enc, "sep": None, "engine": "python"},
+                {"encoding": enc, "sep": None, "engine": "python", "on_bad_lines": "skip"},
+            ):
+                try:
+                    df = pd.read_csv(io.BytesIO(content), **kwargs)
+                    if len(df.columns) == 1 and kwargs.get("sep") is None and "sep" not in kwargs:
+                        # Might be semicolon/tab-delimited; let sep=None retry
+                        raw_header = str(df.columns[0])
+                        if any(d in raw_header for d in (";", "\t", "|")):
+                            continue
+                    if not df.empty or len(df.columns) > 0:
+                        return df
+                except Exception as exc:
+                    last_err = exc
+        raise ValueError(f"Unable to parse CSV file ({last_err}).")
+
+    @staticmethod
+    def _read_excel_bulletproof(content: bytes) -> pd.DataFrame:
+        """Read the first non-empty sheet from an .xlsx / .xls workbook."""
+        try:
+            xls = pd.ExcelFile(io.BytesIO(content))
+            for sheet in xls.sheet_names:
+                df = xls.parse(sheet)
+                df_clean = df.dropna(how="all").dropna(axis=1, how="all")
+                if not df_clean.empty and len(df_clean.columns) > 0:
+                    return df_clean
+        except Exception as exc:
+            raise ValueError(f"Unable to parse Excel workbook: {exc}") from exc
+        raise ValueError("Excel workbook has no non-empty sheets.")
 
     def set_dataframe(self, df: pd.DataFrame, dataset_name: str) -> pd.DataFrame:
         """Normalize columns, parse date columns, and register in DuckDB."""
@@ -185,19 +287,20 @@ class DuckDBEngine:
             return cached
 
         start = time.perf_counter()
-        rel = self.conn.execute(safe_sql)
-        result_df = rel.fetchdf()
+        with self._lock:
+            result_df = self.conn.execute(safe_sql).fetchdf()
         elapsed_ms = round((time.perf_counter() - start) * 1000, 2)
 
         truncated = len(result_df) > limit
         if truncated:
             result_df = result_df.head(limit)
 
-        # Convert to JSON-safe records
-        clean_df = result_df.replace({np.nan: None})
-        for col in clean_df.columns:
-            if pd.api.types.is_datetime64_any_dtype(clean_df[col]):
-                clean_df[col] = clean_df[col].dt.strftime("%Y-%m-%d")
+        # Convert to JSON-safe records (guarding against NaN, NaT, Inf)
+        clean_df = result_df.replace([np.inf, -np.inf], np.nan)
+        clean_df = clean_df.astype(object).where(pd.notna(clean_df), None)
+        for col in result_df.columns:
+            if pd.api.types.is_datetime64_any_dtype(result_df[col]):
+                clean_df[col] = result_df[col].dt.strftime("%Y-%m-%d").where(result_df[col].notna(), None)
 
         rows = clean_df.to_dict(orient="records")
         result = {
