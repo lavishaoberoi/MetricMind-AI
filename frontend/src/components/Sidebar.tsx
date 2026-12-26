@@ -7,6 +7,8 @@ import {
   FileSpreadsheet,
   FolderKanban,
   Lock,
+  LogIn,
+  LogOut,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -14,8 +16,9 @@ import {
   Sparkles,
   Sun,
   Upload,
+  UserCircle2,
 } from 'lucide-react';
-import type { DatasetSummary, EdaResponse } from '../types';
+import type { AuthSession, DatasetSummary, EdaResponse } from '../types';
 
 export type NavSection = 'datasets' | 'notebook' | 'anomalies' | 'schema' | 'glossary' | 'payload';
 
@@ -33,6 +36,10 @@ interface SidebarProps {
   isDark: boolean;
   onToggleTheme: () => void;
   lastQueryTs: number;
+  authSession: AuthSession | null;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
+  onBackToLanding?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -49,6 +56,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isDark,
   onToggleTheme,
   lastQueryTs,
+  authSession,
+  onOpenAuth,
+  onSignOut,
+  onBackToLanding,
 }) => {
   const [datasetOpen, setDatasetOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -126,6 +137,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     v1
                   </span>
                 </div>
+                <p className="text-[10px] text-[#71717A] truncate">
+                  {authSession?.workspace?.name || 'Demo Workspace'}
+                </p>
               </div>
             )}
           </div>
@@ -343,6 +357,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {!collapsed && <span>{isDark ? 'Light Mode' : 'Obsidian Dark'}</span>}
           </span>
         </button>
+
+        {/* User Profile Pill + Sign In / Sign Out */}
+        <div
+          className={`rounded-lg border border-[#E4E4E7] dark:border-white/[0.08] bg-[#F8F9FA] dark:bg-[#09090B] ${
+            collapsed ? 'p-1.5 flex justify-center' : 'p-2 flex items-center justify-between gap-2'
+          }`}
+        >
+          {!collapsed && (
+            <div className="flex items-center gap-2 min-w-0">
+              <UserCircle2 className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold text-[#09090B] dark:text-[#FAFAFA] truncate">
+                  {authSession?.user?.full_name || 'Demo Analyst'}
+                </p>
+                <p className="text-[10px] text-[#71717A] truncate">
+                  {authSession?.is_demo !== false ? 'Demo Mode' : authSession.user.email}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {authSession && !authSession.is_demo ? (
+            <button
+              type="button"
+              onClick={onSignOut}
+              title="Sign Out to Demo Mode"
+              className="p-1.5 rounded-md text-[#71717A] hover:text-[#9D174D] dark:hover:text-[#F472B6] hover:bg-white dark:hover:bg-[#121215] cursor-pointer shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              title="Sign In / Create Workspace"
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-semibold bg-[#09090B] text-white dark:bg-[#FAFAFA] dark:text-[#09090B] cursor-pointer shrink-0 ${
+                collapsed ? 'px-1.5' : ''
+              }`}
+            >
+              <LogIn className="w-3 h-3" />
+              {!collapsed && 'Sign In'}
+            </button>
+          )}
+        </div>
+
+        {!collapsed && onBackToLanding && (
+          <button
+            type="button"
+            onClick={onBackToLanding}
+            className="w-full text-center py-1 text-[11px] font-medium text-[#71717A] hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors cursor-pointer"
+          >
+            ← Back to Landing Page
+          </button>
+        )}
       </div>
     </aside>
   );

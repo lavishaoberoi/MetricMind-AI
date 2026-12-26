@@ -1,16 +1,17 @@
-"""Verified Query Cache (Self-Learning Trust Layer) for MetricMind."""
+"""Verified Query Cache (Self-Learning Trust Layer) backed by SQLAlchemy."""
 
 from __future__ import annotations
 
 import json
 import re
 import uuid
-from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
-VERIFIED_PATH = Path(__file__).resolve().parent / "verified_queries.json"
+from database import SessionLocal
+from migrate_json import init_db_and_migrate
+from models import DEFAULT_WORKSPACE_ID, VerifiedQuery
 
 
 def normalize_question(question: str) -> str:
@@ -19,22 +20,33 @@ def normalize_question(question: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
-def _load_verified(path: Path = VERIFIED_PATH) -> list[dict[str, Any]]:
-    if not path.exists():
-        return []
+def _vq_to_dict(vq: VerifiedQuery) -> dict[str, Any]:
+    return {
+        "id": vq.id,
+        "workspace_id": vq.workspace_id,
+        "question": vq.question,
+        "normalized_question": vq.normalized_question,
+        "schema_hash": vq.schema_hash,
+        "sql_query": vq.sql_query,
+        "chart_config": json.loads(vq.chart_config_json or "{}"),
+        "executive_summary": json.loads(vq.executive_summary_json or "{}"),
+        "hit_count": int(vq.hit_count),
+        "verified_at": vq.created_at.isoformat() if vq.created_at else None,
+    }
+
+
+def list_verified_queries(workspace_id: str = DEFAULT_WORKSPACE_ID) -> list[dict[str, Any]]:
+    init_db_and_migrate()
+    db = SessionLocal()
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
-
-
-def _save_verified(items: list[dict[str, Any]], path: Path = VERIFIED_PATH) -> None:
-    path.write_text(json.dumps(items, indent=2), encoding="utf-8")
-
-
-def list_verified_queries(path: Path = VERIFIED_PATH) -> list[dict[str, Any]]:
-    return _load_verified(path)
+        rows = (
+            db.query(VerifiedQuery)
+            .filter(VerifiedQuery.workspace_id == workspace_id)
+            .all()
+        )
+        return [_vq_to_dict(r) for r in rows]
+    finally:
+        db.close()
 
 
 def save_verified_query(
@@ -43,61 +55,92 @@ def save_verified_query(
     sql_query: str,
     chart_config: dict[str, Any],
     executive_summary: dict[str, str],
-    path: Path = VERIFIED_PATH,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+    path: Path | None = None,
 ) -> dict[str, Any]:
-    """Persist a verified metric definition for instant future cache hits."""
-    items = _load_verified(path)
+    """Persist a verified metric definition in SQLAlchemy for instant future cache hits."""
+    init_db_and_migrate()
     norm = normalize_question(question)
+    db = SessionLocal()
+    try:
+        existing = (
+            db.query(VerifiedQuery)
+            .filter(
+                VerifiedQuery.workspace_id == workspace_id,
+                VerifiedQuery.schema_hash == schema_hash,
+                VerifiedQuery.normalized_question == norm,
+            )
+            .first()
+        )
+        if existing:
+            existing.sql_query = sql_query
+            existing.chart_config_json = json.dumps(chart_config)
+            existing.executive_summary_json = json.dumps(executive_summary)
+            db.commit()
+            db.refresh(existing)
+            return _vq_to_dict(existing)
 
-    # Update existing entry if same normalized question + schema_hash
-    for item in items:
-        if item.get("schema_hash") == schema_hash and item.get("normalized_question") == norm:
-            item["sql_query"] = sql_query
-            item["chart_config"] = chart_config
-            item["executive_summary"] = executive_summary
-            item["verified_at"] = datetime.now(timezone.utc).isoformat()
-            _save_verified(items, path)
-            return item
-
-    entry = {
-        "id": str(uuid.uuid4())[:8],
-        "question": question.strip(),
-        "normalized_question": norm,
-        "schema_hash": schema_hash,
-        "sql_query": sql_query,
-        "chart_config": chart_config,
-        "executive_summary": executive_summary,
-        "verified_at": datetime.now(timezone.utc).isoformat(),
-    }
-    items.append(entry)
-    _save_verified(items, path)
-    return entry
+        vq = VerifiedQuery(
+            id=str(uuid.uuid4())[:8],
+            workspace_id=workspace_id,
+            schema_hash=schema_hash,
+            normalized_question=norm,
+            question=question.strip(),
+            sql_query=sql_query,
+            chart_config_json=json.dumps(chart_config),
+            executive_summary_json=json.dumps(executive_summary),
+            hit_count=0,
+        )
+        db.add(vq)
+        db.commit()
+        db.refresh(vq)
+        return _vq_to_dict(vq)
+    finally:
+        db.close()
 
 
 def find_verified_match(
     question: str,
     schema_hash: str,
     similarity_threshold: float = 0.88,
-    path: Path = VERIFIED_PATH,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+    path: Path | None = None,
 ) -> dict[str, Any] | None:
     """Return an exact or near-identical verified query for the same dataset schema."""
-    items = _load_verified(path)
+    init_db_and_migrate()
     norm = normalize_question(question)
     if not norm:
         return None
 
-    best_item: dict[str, Any] | None = None
-    best_score = 0.0
+    db = SessionLocal()
+    try:
+        candidates = (
+            db.query(VerifiedQuery)
+            .filter(
+                VerifiedQuery.workspace_id == workspace_id,
+                VerifiedQuery.schema_hash == schema_hash,
+            )
+            .all()
+        )
+        best_item: VerifiedQuery | None = None
+        best_score = 0.0
 
-    for item in items:
-        if item.get("schema_hash") != schema_hash:
-            continue
-        candidate = item.get("normalized_question", "")
-        if candidate == norm:
-            return item
-        score = SequenceMatcher(None, norm, candidate).ratio()
-        if score >= similarity_threshold and score > best_score:
-            best_score = score
-            best_item = item
+        for item in candidates:
+            if item.normalized_question == norm:
+                item.hit_count = int(item.hit_count) + 1
+                db.commit()
+                db.refresh(item)
+                return _vq_to_dict(item)
+            score = SequenceMatcher(None, norm, item.normalized_question).ratio()
+            if score >= similarity_threshold and score > best_score:
+                best_score = score
+                best_item = item
 
-    return best_item
+        if best_item is not None:
+            best_item.hit_count = int(best_item.hit_count) + 1
+            db.commit()
+            db.refresh(best_item)
+            return _vq_to_dict(best_item)
+        return None
+    finally:
+        db.close()

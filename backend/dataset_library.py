@@ -1,20 +1,26 @@
-"""Persistent Multi-Dataset Library & Per-Dataset Notebook Store for MetricMind."""
+"""Persistent Multi-Dataset Library & Per-Dataset Notebook Store backed by SQLAlchemy."""
 
 from __future__ import annotations
 
 import json
 import re
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from database import SessionLocal
+from migrate_json import init_db_and_migrate
+from models import DEFAULT_WORKSPACE_ID, DatasetRecord, NotebookCell
+
 BASE_DIR = Path(__file__).resolve().parent
 DATASETS_STORE_DIR = BASE_DIR / "datasets_store"
-DATASETS_META_PATH = BASE_DIR / "datasets_meta.json"
 SAMPLE_DATASET_ID = "sample_business_data"
+
+
+def sample_id_for_workspace(workspace_id: str) -> str:
+    return SAMPLE_DATASET_ID if workspace_id == DEFAULT_WORKSPACE_ID else f"sample_{workspace_id}"
 
 
 def _slugify(name: str) -> str:
@@ -23,266 +29,484 @@ def _slugify(name: str) -> str:
     return slug[:32] or "dataset"
 
 
-def _load_registry(meta_path: Path = DATASETS_META_PATH) -> dict[str, Any]:
-    if not meta_path.exists():
-        return {"active_dataset_id": SAMPLE_DATASET_ID, "datasets": []}
-    try:
-        data = json.loads(meta_path.read_text(encoding="utf-8"))
-        if isinstance(data, dict) and isinstance(data.get("datasets"), list):
-            return data
-    except Exception:
-        pass
-    return {"active_dataset_id": SAMPLE_DATASET_ID, "datasets": []}
+def _cell_to_dict(cell: NotebookCell) -> dict[str, Any]:
+    return {
+        "id": cell.id,
+        "dataset_id": cell.dataset_id,
+        "workspace_id": cell.workspace_id,
+        "title": cell.title or cell.question,
+        "note": cell.user_note,
+        "pinned": bool(cell.is_pinned),
+        "verified": bool(cell.is_verified),
+        "question": cell.question,
+        "sql": cell.sql_query,
+        "attempts": int(cell.attempts),
+        "correction_log": [],
+        "provider_used": cell.provider_used,
+        "mode": cell.mode,
+        "llm_latency_ms": float(cell.llm_latency_ms),
+        "chart": json.loads(cell.chart_config_json or '{"type": "bar"}'),
+        "data": json.loads(cell.data_json or "{}"),
+        "insight": json.loads(cell.executive_summary_json or "{}"),
+        "created_at": cell.created_at.isoformat() if cell.created_at else None,
+    }
 
 
-def _save_registry(registry: dict[str, Any], meta_path: Path = DATASETS_META_PATH) -> None:
-    meta_path.parent.mkdir(parents=True, exist_ok=True)
-    meta_path.write_text(json.dumps(registry, indent=2), encoding="utf-8")
+def _dataset_to_dict(ds: DatasetRecord, include_cells: bool = False) -> dict[str, Any]:
+    cells = ds.cells or []
+    pinned_cells = [c for c in cells if c.is_pinned]
+    out: dict[str, Any] = {
+        "id": ds.id,
+        "workspace_id": ds.workspace_id,
+        "name": ds.name,
+        "filename": ds.filename,
+        "file_path": ds.file_path,
+        "row_count": int(ds.row_count),
+        "column_count": int(ds.col_count),
+        "schema_json": json.loads(ds.schema_json or "[]"),
+        "created_at": ds.created_at.isoformat() if ds.created_at else None,
+        "is_sample": bool(ds.is_sample),
+        "cell_count": len(cells),
+        "pinned_count": len(pinned_cells),
+        "pinned_titles": [
+            {"id": c.id, "title": c.title or c.question}
+            for c in pinned_cells[:4]
+        ],
+    }
+    if include_cells:
+        out["notebook_cells"] = [_cell_to_dict(c) for c in cells]
+    return out
 
 
 def ensure_sample_registered(
-    df: pd.DataFrame,
-    meta_path: Path = DATASETS_META_PATH,
-    store_dir: Path = DATASETS_STORE_DIR,
+    df: pd.DataFrame, workspace_id: str = DEFAULT_WORKSPACE_ID
 ) -> dict[str, Any]:
-    """Ensure sample_business_data.csv is registered in datasets_meta.json."""
-    store_dir.mkdir(parents=True, exist_ok=True)
-    registry = _load_registry(meta_path)
-    existing = next((d for d in registry["datasets"] if d["id"] == SAMPLE_DATASET_ID), None)
-    if existing is None:
-        existing = {
-            "id": SAMPLE_DATASET_ID,
-            "name": "sample_business_data.csv",
-            "filename": "sample_business_data.csv",
-            "file_path": "",
-            "row_count": int(len(df)),
-            "column_count": int(len(df.columns)),
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "is_sample": True,
-            "notebook_cells": [],
-        }
-        registry["datasets"].insert(0, existing)
-        if not registry.get("active_dataset_id"):
-            registry["active_dataset_id"] = SAMPLE_DATASET_ID
-        _save_registry(registry, meta_path)
-    return existing
+    """Ensure sample_business_data.csv is registered for the given workspace."""
+    init_db_and_migrate()
+    DATASETS_STORE_DIR.mkdir(parents=True, exist_ok=True)
+    sid = sample_id_for_workspace(workspace_id)
+    db = SessionLocal()
+    try:
+        existing = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == sid, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        if existing is None:
+            schema_cols = [{"name": str(c), "dtype": str(df[c].dtype)} for c in df.columns]
+            any_active = (
+                db.query(DatasetRecord)
+                .filter(DatasetRecord.workspace_id == workspace_id, DatasetRecord.is_active.is_(True))
+                .first()
+            )
+            existing = DatasetRecord(
+                id=sid,
+                workspace_id=workspace_id,
+                name="sample_business_data.csv",
+                filename="sample_business_data.csv",
+                file_path="",
+                row_count=int(len(df)),
+                col_count=int(len(df.columns)),
+                schema_json=json.dumps(schema_cols),
+                is_sample=True,
+                is_active=(any_active is None),
+            )
+            db.add(existing)
+            db.commit()
+            db.refresh(existing)
+        return _dataset_to_dict(existing)
+    finally:
+        db.close()
 
 
 def register_uploaded_dataset(
-    df: pd.DataFrame,
-    filename: str,
-    meta_path: Path = DATASETS_META_PATH,
-    store_dir: Path = DATASETS_STORE_DIR,
+    df: pd.DataFrame, filename: str, workspace_id: str = DEFAULT_WORKSPACE_ID
 ) -> dict[str, Any]:
-    """Persist an uploaded DataFrame to datasets_store/ and register it."""
-    store_dir.mkdir(parents=True, exist_ok=True)
-    registry = _load_registry(meta_path)
-
+    """Persist an uploaded DataFrame to datasets_store/ and register in SQLAlchemy."""
+    init_db_and_migrate()
+    DATASETS_STORE_DIR.mkdir(parents=True, exist_ok=True)
     dataset_id = f"{_slugify(filename)}_{str(uuid.uuid4())[:6]}"
-    stored_file = store_dir / f"{dataset_id}.csv"
+    stored_file = DATASETS_STORE_DIR / f"{dataset_id}.csv"
     df.to_csv(stored_file, index=False)
 
-    entry = {
-        "id": dataset_id,
-        "name": Path(filename).name,
-        "filename": Path(filename).name,
-        "file_path": str(stored_file),
-        "row_count": int(len(df)),
-        "column_count": int(len(df.columns)),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "is_sample": False,
-        "notebook_cells": [],
-    }
-    registry["datasets"].append(entry)
-    registry["active_dataset_id"] = dataset_id
-    _save_registry(registry, meta_path)
-    return entry
-
-
-def list_datasets(meta_path: Path = DATASETS_META_PATH) -> dict[str, Any]:
-    registry = _load_registry(meta_path)
-    summaries = []
-    for d in registry["datasets"]:
-        cells = d.get("notebook_cells", [])
-        pinned_cells = [c for c in cells if c.get("pinned")]
-        summaries.append(
-            {
-                "id": d["id"],
-                "name": d["name"],
-                "filename": d["filename"],
-                "row_count": d["row_count"],
-                "column_count": d["column_count"],
-                "created_at": d["created_at"],
-                "is_sample": bool(d.get("is_sample", False)),
-                "cell_count": len(cells),
-                "pinned_count": len(pinned_cells),
-                "pinned_titles": [
-                    {"id": c.get("id", ""), "title": c.get("title") or c.get("question", "")}
-                    for c in pinned_cells[:4]
-                ],
-            }
+    schema_cols = [{"name": str(c), "dtype": str(df[c].dtype)} for c in df.columns]
+    db = SessionLocal()
+    try:
+        db.query(DatasetRecord).filter(DatasetRecord.workspace_id == workspace_id).update(
+            {"is_active": False}
         )
-    return {
-        "active_dataset_id": registry.get("active_dataset_id", SAMPLE_DATASET_ID),
-        "datasets": summaries,
-    }
+        record = DatasetRecord(
+            id=dataset_id,
+            workspace_id=workspace_id,
+            name=Path(filename).name,
+            filename=Path(filename).name,
+            file_path=str(stored_file),
+            row_count=int(len(df)),
+            col_count=int(len(df.columns)),
+            schema_json=json.dumps(schema_cols),
+            is_sample=False,
+            is_active=True,
+        )
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+        return _dataset_to_dict(record)
+    finally:
+        db.close()
 
 
-def get_dataset_entry(dataset_id: str, meta_path: Path = DATASETS_META_PATH) -> dict[str, Any] | None:
-    registry = _load_registry(meta_path)
-    return next((d for d in registry["datasets"] if d["id"] == dataset_id), None)
+def list_datasets(workspace_id: str = DEFAULT_WORKSPACE_ID) -> dict[str, Any]:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        records = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.workspace_id == workspace_id)
+            .order_by(DatasetRecord.is_sample.desc(), DatasetRecord.created_at.asc())
+            .all()
+        )
+        sid = sample_id_for_workspace(workspace_id)
+        active = next((r.id for r in records if r.is_active), sid)
+        return {
+            "active_dataset_id": active,
+            "datasets": [_dataset_to_dict(r) for r in records],
+        }
+    finally:
+        db.close()
 
 
-def set_active_dataset_id(dataset_id: str, meta_path: Path = DATASETS_META_PATH) -> None:
-    registry = _load_registry(meta_path)
-    registry["active_dataset_id"] = dataset_id
-    _save_registry(registry, meta_path)
+def get_dataset_entry(
+    dataset_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID
+) -> dict[str, Any] | None:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rec = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == dataset_id, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        return _dataset_to_dict(rec, include_cells=True) if rec else None
+    finally:
+        db.close()
 
 
-def rename_dataset(dataset_id: str, new_name: str, meta_path: Path = DATASETS_META_PATH) -> dict[str, Any] | None:
-    registry = _load_registry(meta_path)
-    for d in registry["datasets"]:
-        if d["id"] == dataset_id:
-            d["name"] = new_name.strip() or d["name"]
-            _save_registry(registry, meta_path)
-            return d
-    return None
+def set_active_dataset_id(dataset_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID) -> None:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        db.query(DatasetRecord).filter(DatasetRecord.workspace_id == workspace_id).update(
+            {"is_active": False}
+        )
+        rec = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == dataset_id, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        if rec:
+            rec.is_active = True
+        db.commit()
+    finally:
+        db.close()
 
 
-def delete_dataset(dataset_id: str, meta_path: Path = DATASETS_META_PATH) -> bool:
-    if dataset_id == SAMPLE_DATASET_ID:
-        return False
-    registry = _load_registry(meta_path)
-    target = next((d for d in registry["datasets"] if d["id"] == dataset_id), None)
-    if not target:
-        return False
-    file_path = target.get("file_path")
-    if file_path:
-        p = Path(file_path)
-        if p.exists():
-            p.unlink(missing_ok=True)
-    registry["datasets"] = [d for d in registry["datasets"] if d["id"] != dataset_id]
-    if registry.get("active_dataset_id") == dataset_id:
-        registry["active_dataset_id"] = SAMPLE_DATASET_ID
-    _save_registry(registry, meta_path)
-    return True
+def rename_dataset(
+    dataset_id: str, new_name: str, workspace_id: str = DEFAULT_WORKSPACE_ID
+) -> dict[str, Any] | None:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rec = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == dataset_id, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        if not rec:
+            return None
+        rec.name = new_name.strip() or rec.name
+        db.commit()
+        db.refresh(rec)
+        return _dataset_to_dict(rec)
+    finally:
+        db.close()
 
 
-def get_notebook_cells(dataset_id: str, meta_path: Path = DATASETS_META_PATH) -> list[dict[str, Any]]:
-    entry = get_dataset_entry(dataset_id, meta_path)
-    return list(entry.get("notebook_cells", [])) if entry else []
+def delete_dataset(dataset_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID) -> bool:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rec = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == dataset_id, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        if not rec or rec.is_sample:
+            return False
+        if rec.file_path:
+            Path(rec.file_path).unlink(missing_ok=True)
+        was_active = bool(rec.is_active)
+        db.delete(rec)
+        if was_active:
+            sid = sample_id_for_workspace(workspace_id)
+            sample = (
+                db.query(DatasetRecord)
+                .filter(DatasetRecord.id == sid, DatasetRecord.workspace_id == workspace_id)
+                .first()
+            )
+            if sample:
+                sample.is_active = True
+        db.commit()
+        return True
+    finally:
+        db.close()
+
+
+def get_notebook_cells(
+    dataset_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID
+) -> list[dict[str, Any]]:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .order_by(NotebookCell.position_order.asc())
+            .all()
+        )
+        return [_cell_to_dict(r) for r in rows]
+    finally:
+        db.close()
 
 
 def save_notebook_cell(
-    dataset_id: str,
-    cell: dict[str, Any],
-    meta_path: Path = DATASETS_META_PATH,
+    dataset_id: str, cell: dict[str, Any], workspace_id: str = DEFAULT_WORKSPACE_ID
 ) -> dict[str, Any]:
-    registry = _load_registry(meta_path)
-    for d in registry["datasets"]:
-        if d["id"] == dataset_id:
-            cells = d.setdefault("notebook_cells", [])
-            saved = {
-                "id": cell.get("id") or str(uuid.uuid4())[:8],
-                "title": cell.get("title") or cell.get("question", "Analysis"),
-                "note": cell.get("note", ""),
-                "pinned": bool(cell.get("pinned", False)),
-                "question": cell.get("question", ""),
-                "sql": cell.get("sql", ""),
-                "attempts": cell.get("attempts", 1),
-                "correction_log": cell.get("correction_log", []),
-                "provider_used": cell.get("provider_used", "local_fallback"),
-                "mode": cell.get("mode", "cloud"),
-                "verified": bool(cell.get("verified", False)),
-                "llm_latency_ms": cell.get("llm_latency_ms", 0),
-                "chart": cell.get("chart", {"type": "bar"}),
-                "data": cell.get("data", {}),
-                "insight": cell.get("insight", {}),
-                "created_at": cell.get("created_at") or datetime.now(timezone.utc).isoformat(),
-            }
-            cells.insert(0, saved)
-            # Keep last 50 cells per dataset
-            d["notebook_cells"] = cells[:50]
-            _save_registry(registry, meta_path)
-            return saved
-    raise ValueError(f"Dataset '{dataset_id}' not found.")
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        ds = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == dataset_id, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        if not ds:
+            raise ValueError(f"Dataset '{dataset_id}' not found in workspace.")
+
+        existing = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .all()
+        )
+        for ec in existing:
+            ec.position_order = int(ec.position_order) + 1
+
+        new_cell = NotebookCell(
+            id=cell.get("id") or str(uuid.uuid4())[:8],
+            dataset_id=dataset_id,
+            workspace_id=workspace_id,
+            position_order=0,
+            title=cell.get("title") or cell.get("question", "Analysis"),
+            question=cell.get("question", ""),
+            sql_query=cell.get("sql", ""),
+            chart_config_json=json.dumps(cell.get("chart", {"type": "bar"})),
+            data_json=json.dumps(cell.get("data", {})),
+            executive_summary_json=json.dumps(cell.get("insight", {})),
+            user_note=cell.get("note", ""),
+            is_pinned=bool(cell.get("pinned", False)),
+            is_verified=bool(cell.get("verified", False)),
+            provider_used=cell.get("provider_used", "local_fallback"),
+            mode=cell.get("mode", "cloud"),
+            attempts=int(cell.get("attempts", 1)),
+            execution_ms=float(cell.get("data", {}).get("execution_ms", 0.0)),
+            llm_latency_ms=float(cell.get("llm_latency_ms", 0.0)),
+        )
+        db.add(new_cell)
+        db.commit()
+        db.refresh(new_cell)
+        return _cell_to_dict(new_cell)
+    finally:
+        db.close()
 
 
 def update_notebook_cell(
     dataset_id: str,
     cell_id: str,
     updates: dict[str, Any],
-    meta_path: Path = DATASETS_META_PATH,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
 ) -> dict[str, Any] | None:
-    registry = _load_registry(meta_path)
-    for d in registry["datasets"]:
-        if d["id"] == dataset_id:
-            for cell in d.get("notebook_cells", []):
-                if cell.get("id") == cell_id:
-                    for field in ("title", "note", "pinned", "verified"):
-                        if field in updates and updates[field] is not None:
-                            cell[field] = updates[field]
-                    _save_registry(registry, meta_path)
-                    return cell
-    return None
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        cell = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.id == cell_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .first()
+        )
+        if not cell:
+            return None
+        if "title" in updates and updates["title"] is not None:
+            cell.title = str(updates["title"])
+        if "note" in updates and updates["note"] is not None:
+            cell.user_note = str(updates["note"])
+        if "pinned" in updates and updates["pinned"] is not None:
+            cell.is_pinned = bool(updates["pinned"])
+        if "verified" in updates and updates["verified"] is not None:
+            cell.is_verified = bool(updates["verified"])
+        db.commit()
+        db.refresh(cell)
+        return _cell_to_dict(cell)
+    finally:
+        db.close()
 
 
 def delete_notebook_cell(
-    dataset_id: str, cell_id: str, meta_path: Path = DATASETS_META_PATH
+    dataset_id: str, cell_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID
 ) -> bool:
-    registry = _load_registry(meta_path)
-    for d in registry["datasets"]:
-        if d["id"] == dataset_id:
-            before = len(d.get("notebook_cells", []))
-            d["notebook_cells"] = [c for c in d.get("notebook_cells", []) if c.get("id") != cell_id]
-            if len(d["notebook_cells"]) < before:
-                _save_registry(registry, meta_path)
-                return True
-    return False
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        cell = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.id == cell_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .first()
+        )
+        if not cell:
+            return False
+        db.delete(cell)
+        db.commit()
+        return True
+    finally:
+        db.close()
 
 
 def reorder_notebook_cells(
-    dataset_id: str, cell_ids: list[str], meta_path: Path = DATASETS_META_PATH
+    dataset_id: str, cell_ids: list[str], workspace_id: str = DEFAULT_WORKSPACE_ID
 ) -> list[dict[str, Any]]:
-    """Persist a custom cell ordering for a dataset's notebook."""
-    registry = _load_registry(meta_path)
-    for d in registry["datasets"]:
-        if d["id"] == dataset_id:
-            existing = {c.get("id"): c for c in d.get("notebook_cells", [])}
-            ordered = [existing[cid] for cid in cell_ids if cid in existing]
-            # Append any cells not in cell_ids at the end
-            seen = set(cell_ids)
-            for c in d.get("notebook_cells", []):
-                if c.get("id") not in seen:
-                    ordered.append(c)
-            d["notebook_cells"] = ordered
-            _save_registry(registry, meta_path)
-            return ordered
-    return []
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .all()
+        )
+        by_id = {r.id: r for r in rows}
+        pos = 0
+        for cid in cell_ids:
+            if cid in by_id:
+                by_id[cid].position_order = pos
+                pos += 1
+        seen = set(cell_ids)
+        for r in rows:
+            if r.id not in seen:
+                r.position_order = pos
+                pos += 1
+        db.commit()
+        ordered = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .order_by(NotebookCell.position_order.asc())
+            .all()
+        )
+        return [_cell_to_dict(r) for r in ordered]
+    finally:
+        db.close()
 
 
 def restore_notebook_cell(
     dataset_id: str,
     cell: dict[str, Any],
     index: int = 0,
-    meta_path: Path = DATASETS_META_PATH,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
 ) -> dict[str, Any]:
-    """Restore a previously deleted notebook cell at a given index."""
-    registry = _load_registry(meta_path)
-    for d in registry["datasets"]:
-        if d["id"] == dataset_id:
-            cells = d.setdefault("notebook_cells", [])
-            if any(c.get("id") == cell.get("id") for c in cells):
-                return cell
-            insert_at = max(0, min(index, len(cells)))
-            cells.insert(insert_at, cell)
-            _save_registry(registry, meta_path)
-            return cell
-    raise ValueError(f"Dataset '{dataset_id}' not found.")
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        ds = (
+            db.query(DatasetRecord)
+            .filter(DatasetRecord.id == dataset_id, DatasetRecord.workspace_id == workspace_id)
+            .first()
+        )
+        if not ds:
+            raise ValueError(f"Dataset '{dataset_id}' not found in workspace.")
+
+        existing = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.id == cell.get("id"),
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .first()
+        )
+        if existing:
+            return _cell_to_dict(existing)
+
+        rows = (
+            db.query(NotebookCell)
+            .filter(
+                NotebookCell.dataset_id == dataset_id,
+                NotebookCell.workspace_id == workspace_id,
+            )
+            .order_by(NotebookCell.position_order.asc())
+            .all()
+        )
+        insert_at = max(0, min(index, len(rows)))
+        for idx, r in enumerate(rows):
+            r.position_order = idx + 1 if idx >= insert_at else idx
+
+        restored = NotebookCell(
+            id=cell.get("id") or str(uuid.uuid4())[:8],
+            dataset_id=dataset_id,
+            workspace_id=workspace_id,
+            position_order=insert_at,
+            title=cell.get("title") or cell.get("question", "Analysis"),
+            question=cell.get("question", ""),
+            sql_query=cell.get("sql", ""),
+            chart_config_json=json.dumps(cell.get("chart", {"type": "bar"})),
+            data_json=json.dumps(cell.get("data", {})),
+            executive_summary_json=json.dumps(cell.get("insight", {})),
+            user_note=cell.get("note", ""),
+            is_pinned=bool(cell.get("pinned", False)),
+            is_verified=bool(cell.get("verified", False)),
+            provider_used=cell.get("provider_used", "local_fallback"),
+            mode=cell.get("mode", "cloud"),
+            attempts=int(cell.get("attempts", 1)),
+            execution_ms=float(cell.get("data", {}).get("execution_ms", 0.0)),
+            llm_latency_ms=float(cell.get("llm_latency_ms", 0.0)),
+        )
+        db.add(restored)
+        db.commit()
+        db.refresh(restored)
+        return _cell_to_dict(restored)
+    finally:
+        db.close()
 
 
-def export_dataset_report_markdown(dataset_id: str, meta_path: Path = DATASETS_META_PATH) -> str:
-    entry = get_dataset_entry(dataset_id, meta_path)
+def export_dataset_report_markdown(
+    dataset_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID
+) -> str:
+    entry = get_dataset_entry(dataset_id, workspace_id=workspace_id)
     if not entry:
         return "# Dataset Report\n\nDataset not found."
     lines = [

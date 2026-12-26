@@ -20,9 +20,12 @@ from dataset_library import (
     SAMPLE_DATASET_ID,
     ensure_sample_registered,
     get_dataset_entry,
+    list_datasets,
     register_uploaded_dataset,
+    sample_id_for_workspace,
     set_active_dataset_id,
 )
+from models import DEFAULT_WORKSPACE_ID
 
 
 FORBIDDEN_SQL_KEYWORDS = re.compile(
@@ -69,6 +72,7 @@ class DuckDBEngine:
         self._lock = threading.RLock()
         self.conn = duckdb.connect(database=":memory:")
         self.table_name = "business_data"
+        self.workspace_id = DEFAULT_WORKSPACE_ID
         self.dataset_id = SAMPLE_DATASET_ID
         self.dataset_name = "sample_business_data.csv"
         self.dataset_hash = ""
@@ -80,33 +84,61 @@ class DuckDBEngine:
         self._nl_cache: dict[str, dict[tuple[str, str, str], dict[str, Any]]] = {}
         self.load_sample_data()
 
-    def load_sample_data(self) -> pd.DataFrame:
-        """Load or generate the 1,200-row sample dataset."""
+    def get_sample_dataframe(self) -> pd.DataFrame:
         if not SAMPLE_DATA_PATH.exists():
             generate_sample_dataset(SAMPLE_DATA_PATH)
-        df = pd.read_csv(SAMPLE_DATA_PATH)
-        self.dataset_id = SAMPLE_DATASET_ID
+        return pd.read_csv(SAMPLE_DATA_PATH)
+
+    def load_sample_data(self, workspace_id: str = DEFAULT_WORKSPACE_ID) -> pd.DataFrame:
+        """Load or generate the 1,200-row sample dataset for a workspace."""
+        df = self.get_sample_dataframe()
+        sid = sample_id_for_workspace(workspace_id)
+        self.workspace_id = workspace_id
+        self.dataset_id = sid
         res = self.set_dataframe(df, dataset_name="sample_business_data.csv")
-        ensure_sample_registered(self.df)
-        set_active_dataset_id(SAMPLE_DATASET_ID)
+        ensure_sample_registered(self.df, workspace_id=workspace_id)
+        set_active_dataset_id(sid, workspace_id=workspace_id)
         return res
 
-    def activate_dataset(self, dataset_id: str) -> pd.DataFrame:
-        """Switch active DuckDB table to a saved dataset without losing any work."""
-        if dataset_id == SAMPLE_DATASET_ID:
-            return self.load_sample_data()
-        entry = get_dataset_entry(dataset_id)
+    def ensure_workspace_active(self, workspace_id: str) -> None:
+        """Ensure DuckDB holds the active dataset for the requesting workspace."""
+        if self.workspace_id == workspace_id and not self.df.empty:
+            return
+        with self._lock:
+            ds_info = list_datasets(workspace_id=workspace_id)
+            active_id = ds_info.get("active_dataset_id")
+            if active_id:
+                try:
+                    self.activate_dataset(active_id, workspace_id=workspace_id)
+                    return
+                except ValueError:
+                    pass
+            self.load_sample_data(workspace_id=workspace_id)
+
+    def activate_dataset(
+        self, dataset_id: str, workspace_id: str = DEFAULT_WORKSPACE_ID
+    ) -> pd.DataFrame:
+        """Switch active DuckDB table to a saved dataset in this workspace."""
+        entry = get_dataset_entry(dataset_id, workspace_id=workspace_id)
         if not entry:
             raise ValueError(f"Dataset '{dataset_id}' not found.")
+        if entry.get("is_sample"):
+            return self.load_sample_data(workspace_id=workspace_id)
         file_path = Path(entry.get("file_path", ""))
         if not file_path.exists():
             raise ValueError(f"Stored dataset file missing for '{entry.get('name')}'.")
         df = pd.read_csv(file_path)
+        self.workspace_id = workspace_id
         self.dataset_id = dataset_id
-        set_active_dataset_id(dataset_id)
+        set_active_dataset_id(dataset_id, workspace_id=workspace_id)
         return self.set_dataframe(df, dataset_name=entry["name"])
 
-    def load_uploaded_file(self, filename: str, content: bytes) -> pd.DataFrame:
+    def load_uploaded_file(
+        self,
+        filename: str,
+        content: bytes,
+        workspace_id: str = DEFAULT_WORKSPACE_ID,
+    ) -> pd.DataFrame:
         """Atomically parse an uploaded CSV or Excel file, validate it, and load into DuckDB."""
         lower = filename.lower()
         if lower.endswith(".csv"):
@@ -139,7 +171,10 @@ class DuckDBEngine:
                 finally:
                     staging_conn.close()
 
-                entry = register_uploaded_dataset(staged, filename=Path(filename).name)
+                entry = register_uploaded_dataset(
+                    staged, filename=Path(filename).name, workspace_id=workspace_id
+                )
+                self.workspace_id = workspace_id
                 self.dataset_id = entry["id"]
                 self.cleaning_report = report
                 return self.set_dataframe(staged, dataset_name=entry["name"], cleaning_report=report)

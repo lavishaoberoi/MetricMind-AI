@@ -53,6 +53,8 @@ Thumbs.db
 # Runtime local stores
 backend/glossary.json
 backend/verified_queries.json
+backend/metricmind.db
+backend/metricmind.db-*
 
 # IDE & Editor caches
 .vscode/

@@ -4,15 +4,23 @@ from __future__ import annotations
 
 import os
 import time
+from collections import defaultdict, deque
 from typing import Any
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from anomaly_engine import investigate_anomaly_root_cause
+from auth import (
+    get_current_workspace,
+    get_session_profile,
+    issue_demo_session,
+    login_user,
+    register_user_and_workspace,
+)
 from dataset_library import (
     delete_dataset,
     delete_notebook_cell,
@@ -46,6 +54,33 @@ from verified_store import find_verified_match, list_verified_queries, save_veri
 load_dotenv()
 
 app = FastAPI(title="MetricMind BI API", version="1.0.0")
+
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024  # 50 MB strict upload cap
+_RATE_LIMIT_WINDOWS: dict[tuple[str, str], deque[float]] = defaultdict(deque)
+_RATE_LIMITS = {
+    "/api/query": (60, 60.0),   # 60 requests per 60s
+    "/api/upload": (20, 60.0),  # 20 uploads per 60s
+}
+
+
+@app.middleware("http")
+async def rate_limit_middleware(request: Request, call_next):
+    path = request.url.path
+    if path in _RATE_LIMITS and request.method == "POST":
+        max_reqs, window_sec = _RATE_LIMITS[path]
+        client_ip = request.client.host if request.client else "unknown"
+        key = (client_ip, path)
+        now = time.monotonic()
+        bucket = _RATE_LIMIT_WINDOWS[key]
+        while bucket and now - bucket[0] > window_sec:
+            bucket.popleft()
+        if len(bucket) >= max_reqs:
+            return JSONResponse(
+                status_code=429,
+                content={"detail": f"Rate limit exceeded for {path}. Please try again shortly."},
+            )
+        bucket.append(now)
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
@@ -109,6 +144,45 @@ class RestoreCellRequest(BaseModel):
     index: int = 0
 
 
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    full_name: str = ""
+    workspace_name: str = ""
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+# --- Multi-Tenant Auth Endpoints ---
+
+@app.post("/api/auth/register")
+def auth_register(req: RegisterRequest) -> dict[str, Any]:
+    return register_user_and_workspace(
+        email=req.email,
+        password=req.password,
+        full_name=req.full_name,
+        workspace_name=req.workspace_name,
+    )
+
+
+@app.post("/api/auth/login")
+def auth_login(req: LoginRequest) -> dict[str, Any]:
+    return login_user(email=req.email, password=req.password)
+
+
+@app.post("/api/auth/demo")
+def auth_demo() -> dict[str, Any]:
+    return issue_demo_session()
+
+
+@app.get("/api/auth/me")
+def auth_me(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    return get_session_profile(authorization)
+
+
 @app.get("/api/health")
 def health_check() -> dict[str, Any]:
     return {
@@ -124,19 +198,28 @@ def health_check() -> dict[str, Any]:
 
 
 @app.get("/api/eda")
-def get_eda() -> dict[str, Any]:
+def get_eda(workspace_id: str = Depends(get_current_workspace)) -> dict[str, Any]:
+    db_engine.ensure_workspace_active(workspace_id)
     eda = dict(db_engine.get_cached_eda())
     eda["dataset_id"] = db_engine.dataset_id
     return eda
 
 
 @app.post("/api/upload")
-async def upload_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
+async def upload_dataset(
+    file: UploadFile = File(...),
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
     if not file.filename:
         raise HTTPException(status_code=400, detail="Missing filename.")
     content = await file.read()
+    if len(content) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail="File exceeds maximum allowed size of 50 MB.",
+        )
     try:
-        db_engine.load_uploaded_file(file.filename, content)
+        db_engine.load_uploaded_file(file.filename, content, workspace_id=workspace_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
@@ -148,8 +231,8 @@ async def upload_dataset(file: UploadFile = File(...)) -> dict[str, Any]:
 
 
 @app.post("/api/reset-sample")
-def reset_sample_data() -> dict[str, Any]:
-    db_engine.load_sample_data()
+def reset_sample_data(workspace_id: str = Depends(get_current_workspace)) -> dict[str, Any]:
+    db_engine.load_sample_data(workspace_id=workspace_id)
     eda = dict(db_engine.get_cached_eda())
     eda["dataset_id"] = db_engine.dataset_id
     return eda
@@ -158,15 +241,19 @@ def reset_sample_data() -> dict[str, Any]:
 # --- Multi-Dataset Library & Per-Dataset Notebook Persistence ---
 
 @app.get("/api/datasets")
-def get_datasets() -> dict[str, Any]:
-    return list_datasets()
+def get_datasets(workspace_id: str = Depends(get_current_workspace)) -> dict[str, Any]:
+    return list_datasets(workspace_id=workspace_id)
 
 
 @app.get("/api/datasets/{dataset_id}")
-def get_dataset_detail(dataset_id: str) -> dict[str, Any]:
-    entry = get_dataset_entry(dataset_id)
+def get_dataset_detail(
+    dataset_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    entry = get_dataset_entry(dataset_id, workspace_id=workspace_id)
     if not entry:
         raise HTTPException(status_code=404, detail="Dataset not found.")
+    db_engine.ensure_workspace_active(workspace_id)
     if db_engine.dataset_id == dataset_id:
         eda = dict(db_engine.get_cached_eda())
         eda["dataset_id"] = dataset_id
@@ -175,9 +262,12 @@ def get_dataset_detail(dataset_id: str) -> dict[str, Any]:
 
 
 @app.post("/api/datasets/{dataset_id}/activate")
-def activate_saved_dataset(dataset_id: str) -> dict[str, Any]:
+def activate_saved_dataset(
+    dataset_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
     try:
-        db_engine.activate_dataset(dataset_id)
+        db_engine.activate_dataset(dataset_id, workspace_id=workspace_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     eda = dict(db_engine.get_cached_eda())
@@ -185,68 +275,101 @@ def activate_saved_dataset(dataset_id: str) -> dict[str, Any]:
     return {
         "dataset_id": db_engine.dataset_id,
         "eda": eda,
-        "cells": get_notebook_cells(db_engine.dataset_id),
+        "cells": get_notebook_cells(db_engine.dataset_id, workspace_id=workspace_id),
     }
 
 
 @app.patch("/api/datasets/{dataset_id}")
-def rename_saved_dataset(dataset_id: str, req: RenameDatasetRequest) -> dict[str, Any]:
-    updated = rename_dataset(dataset_id, req.name)
+def rename_saved_dataset(
+    dataset_id: str,
+    req: RenameDatasetRequest,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    updated = rename_dataset(dataset_id, req.name, workspace_id=workspace_id)
     if not updated:
         raise HTTPException(status_code=404, detail="Dataset not found.")
-    if db_engine.dataset_id == dataset_id:
+    if db_engine.dataset_id == dataset_id and db_engine.workspace_id == workspace_id:
         db_engine.dataset_name = updated["name"]
     return updated
 
 
 @app.delete("/api/datasets/{dataset_id}")
-def remove_saved_dataset(dataset_id: str) -> dict[str, Any]:
-    deleted = delete_dataset(dataset_id)
+def remove_saved_dataset(
+    dataset_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    deleted = delete_dataset(dataset_id, workspace_id=workspace_id)
     if not deleted:
         raise HTTPException(status_code=400, detail="Cannot delete sample dataset or dataset not found.")
-    if db_engine.dataset_id == dataset_id:
-        db_engine.load_sample_data()
+    if db_engine.dataset_id == dataset_id and db_engine.workspace_id == workspace_id:
+        db_engine.load_sample_data(workspace_id=workspace_id)
     return {"deleted": True, "active_dataset_id": db_engine.dataset_id}
 
 
 @app.get("/api/datasets/{dataset_id}/notebook")
-def get_dataset_notebook(dataset_id: str) -> list[dict[str, Any]]:
-    return get_notebook_cells(dataset_id)
+def get_dataset_notebook(
+    dataset_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> list[dict[str, Any]]:
+    return get_notebook_cells(dataset_id, workspace_id=workspace_id)
 
 
 @app.patch("/api/datasets/{dataset_id}/notebook/cells/{cell_id}")
 def patch_notebook_cell(
-    dataset_id: str, cell_id: str, req: UpdateCellRequest
+    dataset_id: str,
+    cell_id: str,
+    req: UpdateCellRequest,
+    workspace_id: str = Depends(get_current_workspace),
 ) -> dict[str, Any]:
-    updated = update_notebook_cell(dataset_id, cell_id, req.model_dump(exclude_none=True))
+    updated = update_notebook_cell(
+        dataset_id, cell_id, req.model_dump(exclude_none=True), workspace_id=workspace_id
+    )
     if not updated:
         raise HTTPException(status_code=404, detail="Notebook cell not found.")
     return updated
 
 
 @app.delete("/api/datasets/{dataset_id}/notebook/cells/{cell_id}")
-def remove_notebook_cell(dataset_id: str, cell_id: str) -> dict[str, bool]:
-    if not delete_notebook_cell(dataset_id, cell_id):
+def remove_notebook_cell(
+    dataset_id: str,
+    cell_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, bool]:
+    if not delete_notebook_cell(dataset_id, cell_id, workspace_id=workspace_id):
         raise HTTPException(status_code=404, detail="Notebook cell not found.")
     return {"deleted": True}
 
 
 @app.put("/api/datasets/{dataset_id}/notebook/reorder")
-def reorder_cells_endpoint(dataset_id: str, req: ReorderCellsRequest) -> list[dict[str, Any]]:
-    return reorder_notebook_cells(dataset_id, req.cell_ids)
+def reorder_cells_endpoint(
+    dataset_id: str,
+    req: ReorderCellsRequest,
+    workspace_id: str = Depends(get_current_workspace),
+) -> list[dict[str, Any]]:
+    return reorder_notebook_cells(dataset_id, req.cell_ids, workspace_id=workspace_id)
 
 
 @app.post("/api/datasets/{dataset_id}/notebook/cells/restore")
-def restore_cell_endpoint(dataset_id: str, req: RestoreCellRequest) -> dict[str, Any]:
+def restore_cell_endpoint(
+    dataset_id: str,
+    req: RestoreCellRequest,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
     try:
-        return restore_notebook_cell(dataset_id, req.cell, index=req.index)
+        return restore_notebook_cell(
+            dataset_id, req.cell, index=req.index, workspace_id=workspace_id
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/api/datasets/{dataset_id}/export")
-def export_dataset_report(dataset_id: str, format: str = "md") -> Response:
-    entry = get_dataset_entry(dataset_id)
+def export_dataset_report(
+    dataset_id: str,
+    format: str = "md",
+    workspace_id: str = Depends(get_current_workspace),
+) -> Response:
+    entry = get_dataset_entry(dataset_id, workspace_id=workspace_id)
     if not entry:
         raise HTTPException(status_code=404, detail="Dataset not found.")
     if format.lower() == "json":
@@ -256,7 +379,7 @@ def export_dataset_report(dataset_id: str, format: str = "md") -> Response:
             media_type="application/json",
             headers={"Content-Disposition": f'attachment; filename="{dataset_id}_report.json"'},
         )
-    md = export_dataset_report_markdown(dataset_id)
+    md = export_dataset_report_markdown(dataset_id, workspace_id=workspace_id)
     return Response(
         content=md.encode("utf-8"),
         media_type="text/markdown",
@@ -274,10 +397,12 @@ def run_nl_query(
     req: QueryRequest,
     x_custom_api_key: str | None = Header(default=None, alias="X-Custom-API-Key"),
     x_custom_provider: str | None = Header(default=None, alias="X-Custom-Provider"),
+    workspace_id: str = Depends(get_current_workspace),
 ) -> dict[str, Any]:
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
 
+    db_engine.ensure_workspace_active(workspace_id)
     config = resolve_ai_config(
         mode=req.ai_mode,
         provider=x_custom_provider or req.ai_provider,
@@ -287,7 +412,9 @@ def run_nl_query(
     )
 
     # 1. Check Verified Query Cache first (<5ms, 0ms LLM latency)
-    verified_hit = find_verified_match(req.question, schema_hash=db_engine.dataset_hash)
+    verified_hit = find_verified_match(
+        req.question, schema_hash=db_engine.dataset_hash, workspace_id=workspace_id
+    )
     if verified_hit and not req.conversation_history:
         exec_result = db_engine.execute_query(verified_hit["sql_query"])
         saved_cell = save_notebook_cell(
@@ -305,10 +432,14 @@ def run_nl_query(
                 "data": exec_result,
                 "insight": verified_hit.get("executive_summary", {}),
             },
+            workspace_id=workspace_id,
         )
         return saved_cell
 
-    active_glossary = get_active_glossary_terms()
+    active_cols = [str(c) for c in db_engine.df.columns]
+    active_glossary = get_active_glossary_terms(
+        active_columns=active_cols, workspace_id=workspace_id
+    )
     history_dicts = [t.model_dump() for t in req.conversation_history[-3:]]
 
     nl_bucket = db_engine._nl_cache.setdefault(db_engine.dataset_hash, {})
@@ -324,7 +455,9 @@ def run_nl_query(
             mode=config.mode,
         )
         cached_resp = dict(nl_bucket[nl_key])
-        saved_cell = save_notebook_cell(db_engine.dataset_id, cached_resp)
+        saved_cell = save_notebook_cell(
+            db_engine.dataset_id, cached_resp, workspace_id=workspace_id
+        )
         return saved_cell
 
     error_history: list[str] = []
@@ -389,12 +522,19 @@ def run_nl_query(
     }
     if not x_custom_api_key:
         nl_bucket[nl_key] = response_payload
-    saved_cell = save_notebook_cell(db_engine.dataset_id, response_payload)
+    saved_cell = save_notebook_cell(
+        db_engine.dataset_id, response_payload, workspace_id=workspace_id
+    )
     return saved_cell
 
 
 @app.get("/api/anomalies")
-def get_anomalies(metric: str = "revenue", z_threshold: float = 2.5) -> dict[str, Any]:
+def get_anomalies(
+    metric: str = "revenue",
+    z_threshold: float = 2.5,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    db_engine.ensure_workspace_active(workspace_id)
     try:
         return db_engine.get_cached_anomalies(metric=metric, z_threshold=z_threshold)
     except ValueError as exc:
@@ -402,40 +542,63 @@ def get_anomalies(metric: str = "revenue", z_threshold: float = 2.5) -> dict[str
 
 
 @app.post("/api/anomalies/investigate")
-def investigate_anomaly(req: InvestigateRequest) -> dict[str, Any]:
+def investigate_anomaly(
+    req: InvestigateRequest,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    db_engine.ensure_workspace_active(workspace_id)
     return investigate_anomaly_root_cause(db_engine.df, metric=req.metric, date_value=req.date)
 
 
 # --- Business Glossary (Semantic Layer) ---
 
 @app.get("/api/glossary")
-def get_glossary() -> list[dict[str, Any]]:
-    return list_glossary_terms()
+def get_glossary(workspace_id: str = Depends(get_current_workspace)) -> list[dict[str, Any]]:
+    db_engine.ensure_workspace_active(workspace_id)
+    active_cols = [str(c) for c in db_engine.df.columns]
+    return list_glossary_terms(active_columns=active_cols, workspace_id=workspace_id)
 
 
 @app.post("/api/glossary")
-def create_glossary_term(req: GlossaryTermRequest) -> dict[str, Any]:
+def create_glossary_term(
+    req: GlossaryTermRequest,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
     if not req.term.strip() or not req.formula.strip():
         raise HTTPException(status_code=400, detail="Term and formula are required.")
+    db_engine.ensure_workspace_active(workspace_id)
+    active_cols = [str(c) for c in db_engine.df.columns]
     return add_glossary_term(
         term=req.term,
         formula=req.formula,
         description=req.description,
         sql_expression=req.sql_expression,
+        active_columns=active_cols,
+        workspace_id=workspace_id,
     )
 
 
 @app.post("/api/glossary/{term_id}/toggle")
-def toggle_glossary(term_id: str) -> dict[str, Any]:
-    updated = toggle_glossary_term(term_id)
+def toggle_glossary(
+    term_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    db_engine.ensure_workspace_active(workspace_id)
+    active_cols = [str(c) for c in db_engine.df.columns]
+    updated = toggle_glossary_term(
+        term_id, active_columns=active_cols, workspace_id=workspace_id
+    )
     if not updated:
         raise HTTPException(status_code=404, detail="Glossary term not found.")
     return updated
 
 
 @app.delete("/api/glossary/{term_id}")
-def remove_glossary_term(term_id: str) -> dict[str, bool]:
-    deleted = delete_glossary_term(term_id)
+def remove_glossary_term(
+    term_id: str,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, bool]:
+    deleted = delete_glossary_term(term_id, workspace_id=workspace_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Glossary term not found.")
     return {"deleted": True}
@@ -444,29 +607,40 @@ def remove_glossary_term(term_id: str) -> dict[str, bool]:
 # --- Verified Query Cache (Self-Learning Trust Layer) ---
 
 @app.get("/api/verified-queries")
-def get_verified_queries() -> list[dict[str, Any]]:
-    return list_verified_queries()
+def get_verified_queries(
+    workspace_id: str = Depends(get_current_workspace),
+) -> list[dict[str, Any]]:
+    return list_verified_queries(workspace_id=workspace_id)
 
 
 @app.post("/api/verified-queries")
-def verify_and_save_query(req: VerifyQueryRequest) -> dict[str, Any]:
+def verify_and_save_query(
+    req: VerifyQueryRequest,
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    db_engine.ensure_workspace_active(workspace_id)
     return save_verified_query(
         question=req.question,
         schema_hash=db_engine.dataset_hash,
         sql_query=req.sql,
         chart_config=req.chart,
         executive_summary=req.insight,
+        workspace_id=workspace_id,
     )
 
 
 # --- Power BI Integration & Export Hub ---
 
 @app.get("/api/powerbi/bundle")
-def get_powerbi_bundle() -> dict[str, Any]:
+def get_powerbi_bundle(
+    workspace_id: str = Depends(get_current_workspace),
+) -> dict[str, Any]:
+    db_engine.ensure_workspace_active(workspace_id)
     eda = db_engine.get_cached_eda()
     primary_metric = eda["numeric_columns"][0] if eda.get("numeric_columns") else "revenue"
     anomalies = db_engine.get_cached_anomalies(primary_metric, 2.5)
-    glossary = get_active_glossary_terms()
+    active_cols = [str(c) for c in db_engine.df.columns]
+    glossary = get_active_glossary_terms(active_columns=active_cols, workspace_id=workspace_id)
     return {
         "dataset_name": db_engine.dataset_name,
         "row_count": len(db_engine.df),
@@ -479,7 +653,10 @@ def get_powerbi_bundle() -> dict[str, Any]:
 
 
 @app.get("/api/powerbi/export-csv")
-def export_powerbi_csv() -> Response:
+def export_powerbi_csv(
+    workspace_id: str = Depends(get_current_workspace),
+) -> Response:
+    db_engine.ensure_workspace_active(workspace_id)
     eda = db_engine.get_cached_eda()
     primary_metric = eda["numeric_columns"][0] if eda.get("numeric_columns") else "revenue"
     anomalies = db_engine.get_cached_anomalies(primary_metric, 2.5)

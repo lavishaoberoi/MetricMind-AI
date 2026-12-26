@@ -1,13 +1,14 @@
-"""Custom Business Glossary (Semantic Layer) persistence for MetricMind."""
+"""Custom Business Glossary (Schema-Aware Semantic Layer) backed by SQLAlchemy."""
 
 from __future__ import annotations
 
 import json
 import uuid
-from pathlib import Path
 from typing import Any
 
-GLOSSARY_PATH = Path(__file__).resolve().parent / "glossary.json"
+from database import SessionLocal
+from migrate_json import extract_required_columns, init_db_and_migrate
+from models import DEFAULT_WORKSPACE_ID, GlossaryRule
 
 DEFAULT_GLOSSARY_TERMS: list[dict[str, Any]] = [
     {
@@ -37,36 +38,87 @@ DEFAULT_GLOSSARY_TERMS: list[dict[str, Any]] = [
 ]
 
 
-def _ensure_glossary_file() -> list[dict[str, Any]]:
-    if not GLOSSARY_PATH.exists():
-        GLOSSARY_PATH.write_text(
-            json.dumps(DEFAULT_GLOSSARY_TERMS, indent=2), encoding="utf-8"
-        )
-        return list(DEFAULT_GLOSSARY_TERMS)
+def seed_defaults_for_workspace(workspace_id: str = DEFAULT_WORKSPACE_ID) -> None:
+    init_db_and_migrate()
+    db = SessionLocal()
     try:
-        data = json.loads(GLOSSARY_PATH.read_text(encoding="utf-8"))
-        if isinstance(data, list) and len(data) > 0:
-            return data
-    except Exception:
-        pass
-    GLOSSARY_PATH.write_text(json.dumps(DEFAULT_GLOSSARY_TERMS, indent=2), encoding="utf-8")
-    return list(DEFAULT_GLOSSARY_TERMS)
+        count = (
+            db.query(GlossaryRule)
+            .filter(GlossaryRule.workspace_id == workspace_id)
+            .count()
+        )
+        if count == 0:
+            for item in DEFAULT_GLOSSARY_TERMS:
+                req_cols = extract_required_columns(item["sql_expression"], item["formula"])
+                rule_id = (
+                    item["id"]
+                    if workspace_id == DEFAULT_WORKSPACE_ID
+                    else f"{item['id']}_{workspace_id}"
+                )
+                db.add(
+                    GlossaryRule(
+                        id=rule_id,
+                        workspace_id=workspace_id,
+                        metric_name=item["term"],
+                        plain_formula=item["formula"],
+                        sql_expression=item["sql_expression"],
+                        description=item["description"],
+                        required_columns_json=json.dumps(req_cols),
+                        is_active=True,
+                    )
+                )
+            db.commit()
+    finally:
+        db.close()
 
 
-def list_glossary_terms(path: Path = GLOSSARY_PATH) -> list[dict[str, Any]]:
-    if path == GLOSSARY_PATH:
-        return _ensure_glossary_file()
-    if not path.exists():
-        return []
-    return json.loads(path.read_text(encoding="utf-8"))
+def _rule_to_dict(rule: GlossaryRule, active_columns: list[str] | None = None) -> dict[str, Any]:
+    req_cols = json.loads(rule.required_columns_json or "[]")
+    out: dict[str, Any] = {
+        "id": rule.id,
+        "workspace_id": rule.workspace_id,
+        "term": rule.metric_name,
+        "formula": rule.plain_formula,
+        "sql_expression": rule.sql_expression,
+        "description": rule.description,
+        "required_columns": req_cols,
+        "active": bool(rule.is_active),
+    }
+    if active_columns is not None:
+        col_set = {c.lower() for c in active_columns}
+        missing = [c for c in req_cols if c.lower() not in col_set]
+        out["missing_columns"] = missing
+        out["compatible"] = len(missing) == 0
+    return out
 
 
-def get_active_glossary_terms(path: Path = GLOSSARY_PATH) -> list[dict[str, Any]]:
-    return [t for t in list_glossary_terms(path) if t.get("active", True)]
+def list_glossary_terms(
+    active_columns: list[str] | None = None,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+) -> list[dict[str, Any]]:
+    seed_defaults_for_workspace(workspace_id)
+    db = SessionLocal()
+    try:
+        rules = (
+            db.query(GlossaryRule)
+            .filter(GlossaryRule.workspace_id == workspace_id)
+            .all()
+        )
+        return [_rule_to_dict(r, active_columns=active_columns) for r in rules]
+    finally:
+        db.close()
 
 
-def save_glossary_terms(terms: list[dict[str, Any]], path: Path = GLOSSARY_PATH) -> None:
-    path.write_text(json.dumps(terms, indent=2), encoding="utf-8")
+def get_active_glossary_terms(
+    active_columns: list[str] | None = None,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+) -> list[dict[str, Any]]:
+    all_terms = list_glossary_terms(active_columns=active_columns, workspace_id=workspace_id)
+    return [
+        t
+        for t in all_terms
+        if t.get("active", True) and (active_columns is None or t.get("compatible", True))
+    ]
 
 
 def add_glossary_term(
@@ -74,39 +126,71 @@ def add_glossary_term(
     formula: str,
     description: str = "",
     sql_expression: str = "",
-    path: Path = GLOSSARY_PATH,
+    active_columns: list[str] | None = None,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
 ) -> dict[str, Any]:
-    terms = list_glossary_terms(path)
-    entry = {
-        "id": str(uuid.uuid4())[:8],
-        "term": term.strip(),
-        "formula": formula.strip(),
-        "sql_expression": sql_expression.strip() or formula.strip(),
-        "description": description.strip(),
-        "active": True,
-    }
-    terms.append(entry)
-    save_glossary_terms(terms, path)
-    return entry
+    seed_defaults_for_workspace(workspace_id)
+    expr = sql_expression.strip() or formula.strip()
+    req_cols = extract_required_columns(expr, formula)
+    db = SessionLocal()
+    try:
+        rule = GlossaryRule(
+            id=str(uuid.uuid4())[:8],
+            workspace_id=workspace_id,
+            metric_name=term.strip(),
+            plain_formula=formula.strip(),
+            sql_expression=expr,
+            description=description.strip(),
+            required_columns_json=json.dumps(req_cols),
+            is_active=True,
+        )
+        db.add(rule)
+        db.commit()
+        db.refresh(rule)
+        return _rule_to_dict(rule, active_columns=active_columns)
+    finally:
+        db.close()
 
 
-def toggle_glossary_term(term_id: str, path: Path = GLOSSARY_PATH) -> dict[str, Any] | None:
-    terms = list_glossary_terms(path)
-    updated = None
-    for t in terms:
-        if t.get("id") == term_id:
-            t["active"] = not bool(t.get("active", True))
-            updated = t
-            break
-    if updated is not None:
-        save_glossary_terms(terms, path)
-    return updated
+def toggle_glossary_term(
+    term_id: str,
+    active_columns: list[str] | None = None,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+) -> dict[str, Any] | None:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rule = (
+            db.query(GlossaryRule)
+            .filter(GlossaryRule.id == term_id, GlossaryRule.workspace_id == workspace_id)
+            .first()
+        )
+        if not rule:
+            return None
+        rule.is_active = not bool(rule.is_active)
+        db.commit()
+        db.refresh(rule)
+        return _rule_to_dict(rule, active_columns=active_columns)
+    finally:
+        db.close()
 
 
-def delete_glossary_term(term_id: str, path: Path = GLOSSARY_PATH) -> bool:
-    terms = list_glossary_terms(path)
-    next_terms = [t for t in terms if t.get("id") != term_id]
-    if len(next_terms) == len(terms):
-        return False
-    save_glossary_terms(next_terms, path)
-    return True
+def delete_glossary_term(
+    term_id: str,
+    workspace_id: str = DEFAULT_WORKSPACE_ID,
+) -> bool:
+    init_db_and_migrate()
+    db = SessionLocal()
+    try:
+        rule = (
+            db.query(GlossaryRule)
+            .filter(GlossaryRule.id == term_id, GlossaryRule.workspace_id == workspace_id)
+            .first()
+        )
+        if not rule:
+            return False
+        db.delete(rule)
+        db.commit()
+        return True
+    finally:
+        db.close()

@@ -3,23 +3,28 @@ import { LayoutDashboard } from 'lucide-react';
 import {
   activateDataset,
   deleteDataset,
+  fetchAuthMe,
   fetchDatasets,
   fetchEda,
   fetchNotebookCells,
   renameDataset,
+  setAuthToken,
+  startDemoSession,
   uploadDataset,
 } from './api';
 import { AISettingsDrawer } from './components/AISettingsDrawer';
 import { AnomalyTab } from './components/AnomalyTab';
+import { AuthModal } from './components/AuthModal';
 import { BusinessGlossaryView } from './components/BusinessGlossaryView';
 import { DatasetsView } from './components/DatasetsView';
 import { KpiHeader } from './components/KpiHeader';
+import { LandingPage } from './components/LandingPage';
 import { PowerBiModal } from './components/PowerBiModal';
 import { PrivacyPayloadInspector } from './components/PrivacyPayloadModal';
 import { QueryWorkspace, type NotebookFilter } from './components/QueryWorkspace';
 import { SchemaProfilingView } from './components/SchemaProfilingView';
 import { Sidebar, type NavSection } from './components/Sidebar';
-import type { AISettings, DatasetSummary, EdaResponse, QueryResponse } from './types';
+import type { AISettings, AuthSession, DatasetSummary, EdaResponse, QueryResponse } from './types';
 
 const SECTION_TITLES: Record<NavSection, string> = {
   datasets: 'Datasets & Saved Work',
@@ -32,6 +37,10 @@ const SECTION_TITLES: Record<NavSection, string> = {
 
 export function App() {
   const [isDark, setIsDark] = useState(false);
+  const [route, setRoute] = useState<'/' | '/app'>(() =>
+    window.location.pathname.startsWith('/app') ? '/app' : '/'
+  );
+  const [authModalTab, setAuthModalTab] = useState<'signin' | 'register' | 'demo'>('signin');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeSection, setActiveSection] = useState<NavSection>('notebook');
   const [eda, setEda] = useState<EdaResponse | null>(null);
@@ -44,6 +53,8 @@ export function App() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [powerBiOpen, setPowerBiOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [lastQueryTs, setLastQueryTs] = useState<number>(0);
 
   const [aiSettings, setAiSettings] = useState<AISettings>({
@@ -53,6 +64,21 @@ export function App() {
     ollamaUrl: 'http://localhost:11434',
     ollamaModel: 'qwen2.5-coder',
   });
+
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(window.location.pathname.startsWith('/app') ? '/app' : '/');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigateTo = useCallback((nextRoute: '/' | '/app') => {
+    if (window.location.pathname !== nextRoute) {
+      window.history.pushState({}, '', nextRoute);
+    }
+    setRoute(nextRoute);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -69,17 +95,45 @@ export function App() {
   const loadInitial = useCallback(async () => {
     setLoadingEda(true);
     try {
-      const [edaData, dsList] = await Promise.all([fetchEda(), fetchDatasets()]);
+      const [session, edaData, dsList] = await Promise.all([
+        fetchAuthMe().catch(() => startDemoSession()),
+        fetchEda(),
+        fetchDatasets(),
+      ]);
+      setAuthSession(session);
       setEda(edaData);
       setDatasets(dsList.datasets);
       const id = edaData.dataset_id || dsList.active_dataset_id || 'sample_business_data';
       setActiveDatasetId(id);
       const savedCells = await fetchNotebookCells(id);
-      setCellsByDataset((prev) => ({ ...prev, [id]: savedCells }));
+      setCellsByDataset({ [id]: savedCells });
     } finally {
       setLoadingEda(false);
     }
   }, []);
+
+  const handleAuthenticated = async (session: AuthSession) => {
+    setAuthSession(session);
+    setNotebookFilter('all');
+    navigateTo('/app');
+    await loadInitial();
+  };
+
+  const handleLaunchDemo = async () => {
+    const demo = await startDemoSession();
+    setAuthSession(demo);
+    setNotebookFilter('all');
+    navigateTo('/app');
+    await loadInitial();
+  };
+
+  const handleSignOut = async () => {
+    setAuthToken(null);
+    const demo = await startDemoSession();
+    setAuthSession(demo);
+    setNotebookFilter('all');
+    await loadInitial();
+  };
 
   useEffect(() => {
     loadInitial();
@@ -139,6 +193,28 @@ export function App() {
 
   const activeCells = cellsByDataset[activeDatasetId] || [];
 
+  if (route === '/') {
+    return (
+      <>
+        <LandingPage
+          onLaunchDemo={handleLaunchDemo}
+          onOpenAuth={(tab) => {
+            setAuthModalTab(tab);
+            setAuthModalOpen(true);
+          }}
+          isDark={isDark}
+          onToggleTheme={() => setIsDark((d) => !d)}
+        />
+        <AuthModal
+          open={authModalOpen}
+          initialTab={authModalTab}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleAuthenticated}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#F8F9FA] dark:bg-[#09090B] text-[#09090B] dark:text-[#FAFAFA] transition-colors">
       <Sidebar
@@ -155,6 +231,13 @@ export function App() {
         isDark={isDark}
         onToggleTheme={() => setIsDark((d) => !d)}
         lastQueryTs={lastQueryTs}
+        authSession={authSession}
+        onOpenAuth={() => {
+          setAuthModalTab('signin');
+          setAuthModalOpen(true);
+        }}
+        onSignOut={handleSignOut}
+        onBackToLanding={() => navigateTo('/')}
       />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
@@ -251,7 +334,9 @@ export function App() {
             />
           )}
 
-          {activeSection === 'glossary' && <BusinessGlossaryView />}
+          {activeSection === 'glossary' && (
+            <BusinessGlossaryView datasetId={activeDatasetId} />
+          )}
 
           {activeSection === 'payload' && (
             <PrivacyPayloadInspector refreshTrigger={lastQueryTs} />
@@ -267,6 +352,13 @@ export function App() {
       />
 
       <PowerBiModal open={powerBiOpen} onClose={() => setPowerBiOpen(false)} />
+
+      <AuthModal
+        open={authModalOpen}
+        initialTab={authModalTab}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
     </div>
   );
 }

@@ -170,6 +170,9 @@ export interface GlossaryTerm {
   sql_expression: string;
   description: string;
   active: boolean;
+  required_columns?: string[];
+  missing_columns?: string[];
+  compatible?: boolean;
 }
 
 export interface DatasetSummary {
@@ -207,4 +210,24 @@ export interface PowerBiBundle {
   kpis: KpiCard[];
   anomalies: AnomalyEvent[];
   anomaly_metric: string;
+}
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name: string;
+}
+
+export interface AuthWorkspace {
+  id: string;
+  name: string;
+  plan_tier: string;
+}
+
+export interface AuthSession {
+  access_token: string;
+  token_type: string;
+  is_demo: boolean;
+  user: AuthUser;
+  workspace: AuthWorkspace;
 }

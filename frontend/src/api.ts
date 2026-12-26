@@ -1,6 +1,7 @@
 import type {
   AISettings,
   AnomalyResponse,
+  AuthSession,
   ConversationTurn,
   DatasetsListResponse,
   EdaResponse,
@@ -11,8 +12,86 @@ import type {
   RootCauseResponse,
 } from './types';
 
+const TOKEN_STORAGE_KEY = 'metricmind_jwt';
+
+export function getAuthToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
+  const token = getAuthToken();
+  return token ? { ...extra, Authorization: `Bearer ${token}` } : extra;
+}
+
+function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const headers = authHeaders((init.headers as Record<string, string>) || {});
+  return fetch(input, { ...init, headers });
+}
+
+export async function registerWorkspace(payload: {
+  email: string;
+  password: string;
+  full_name: string;
+  workspace_name: string;
+}): Promise<AuthSession> {
+  const res = await fetch('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Registration failed' }));
+    throw new Error(err.detail || 'Registration failed');
+  }
+  const session: AuthSession = await res.json();
+  setAuthToken(session.access_token);
+  return session;
+}
+
+export async function loginUser(email: string, password: string): Promise<AuthSession> {
+  const res = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Login failed' }));
+    throw new Error(err.detail || 'Invalid credentials');
+  }
+  const session: AuthSession = await res.json();
+  setAuthToken(session.access_token);
+  return session;
+}
+
+export async function startDemoSession(): Promise<AuthSession> {
+  const res = await fetch('/api/auth/demo', { method: 'POST' });
+  if (!res.ok) throw new Error(await res.text());
+  const session: AuthSession = await res.json();
+  setAuthToken(session.access_token);
+  return session;
+}
+
+export async function fetchAuthMe(): Promise<AuthSession> {
+  const res = await apiFetch('/api/auth/me');
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
 export async function fetchEda(): Promise<EdaResponse> {
-  const res = await fetch('/api/eda');
+  const res = await apiFetch('/api/eda');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -20,7 +99,7 @@ export async function fetchEda(): Promise<EdaResponse> {
 export async function uploadDataset(file: File): Promise<EdaResponse> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch('/api/upload', { method: 'POST', body: form });
+  const res = await apiFetch('/api/upload', { method: 'POST', body: form });
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Upload failed' }));
     throw new Error(err.detail || 'Upload failed');
@@ -29,7 +108,7 @@ export async function uploadDataset(file: File): Promise<EdaResponse> {
 }
 
 export async function resetSampleDataset(): Promise<EdaResponse> {
-  const res = await fetch('/api/reset-sample', { method: 'POST' });
+  const res = await apiFetch('/api/reset-sample', { method: 'POST' });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -47,7 +126,7 @@ export async function runNlQuery(
     headers['X-Custom-Provider'] = settings.provider === 'openai' ? 'openai' : 'gemini';
   }
 
-  const res = await fetch('/api/query', {
+  const res = await apiFetch('/api/query', {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -73,7 +152,7 @@ export async function fetchAnomalies(
   metric: string,
   zThreshold = 2.5
 ): Promise<AnomalyResponse> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/anomalies?metric=${encodeURIComponent(metric)}&z_threshold=${zThreshold}`
   );
   if (!res.ok) throw new Error(await res.text());
@@ -84,7 +163,7 @@ export async function investigateAnomaly(
   metric: string,
   date: string
 ): Promise<RootCauseResponse> {
-  const res = await fetch('/api/anomalies/investigate', {
+  const res = await apiFetch('/api/anomalies/investigate', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ metric, date }),
@@ -94,13 +173,13 @@ export async function investigateAnomaly(
 }
 
 export async function fetchLastPrivacyPayload(): Promise<PrivacyPayloadLog> {
-  const res = await fetch('/api/privacy/last-payload');
+  const res = await apiFetch('/api/privacy/last-payload');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
 export async function fetchGlossary(): Promise<GlossaryTerm[]> {
-  const res = await fetch('/api/glossary');
+  const res = await apiFetch('/api/glossary');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -111,7 +190,7 @@ export async function createGlossaryTerm(payload: {
   description?: string;
   sql_expression?: string;
 }): Promise<GlossaryTerm> {
-  const res = await fetch('/api/glossary', {
+  const res = await apiFetch('/api/glossary', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -121,7 +200,7 @@ export async function createGlossaryTerm(payload: {
 }
 
 export async function toggleGlossaryTerm(id: string): Promise<GlossaryTerm> {
-  const res = await fetch(`/api/glossary/${encodeURIComponent(id)}/toggle`, {
+  const res = await apiFetch(`/api/glossary/${encodeURIComponent(id)}/toggle`, {
     method: 'POST',
   });
   if (!res.ok) throw new Error(await res.text());
@@ -129,14 +208,14 @@ export async function toggleGlossaryTerm(id: string): Promise<GlossaryTerm> {
 }
 
 export async function deleteGlossaryTerm(id: string): Promise<void> {
-  const res = await fetch(`/api/glossary/${encodeURIComponent(id)}`, {
+  const res = await apiFetch(`/api/glossary/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   });
   if (!res.ok) throw new Error(await res.text());
 }
 
 export async function verifyAndSaveMetric(item: QueryResponse): Promise<void> {
-  const res = await fetch('/api/verified-queries', {
+  const res = await apiFetch('/api/verified-queries', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -150,13 +229,13 @@ export async function verifyAndSaveMetric(item: QueryResponse): Promise<void> {
 }
 
 export async function fetchPowerBiBundle(): Promise<PowerBiBundle> {
-  const res = await fetch('/api/powerbi/bundle');
+  const res = await apiFetch('/api/powerbi/bundle');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
 export async function fetchDatasets(): Promise<DatasetsListResponse> {
-  const res = await fetch('/api/datasets');
+  const res = await apiFetch('/api/datasets');
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -166,7 +245,7 @@ export async function activateDataset(datasetId: string): Promise<{
   eda: EdaResponse;
   cells: QueryResponse[];
 }> {
-  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}/activate`, {
+  const res = await apiFetch(`/api/datasets/${encodeURIComponent(datasetId)}/activate`, {
     method: 'POST',
   });
   if (!res.ok) throw new Error(await res.text());
@@ -174,7 +253,7 @@ export async function activateDataset(datasetId: string): Promise<{
 }
 
 export async function renameDataset(datasetId: string, name: string): Promise<void> {
-  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}`, {
+  const res = await apiFetch(`/api/datasets/${encodeURIComponent(datasetId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -183,14 +262,14 @@ export async function renameDataset(datasetId: string, name: string): Promise<vo
 }
 
 export async function deleteDataset(datasetId: string): Promise<void> {
-  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}`, {
+  const res = await apiFetch(`/api/datasets/${encodeURIComponent(datasetId)}`, {
     method: 'DELETE',
   });
   if (!res.ok) throw new Error(await res.text());
 }
 
 export async function fetchNotebookCells(datasetId: string): Promise<QueryResponse[]> {
-  const res = await fetch(`/api/datasets/${encodeURIComponent(datasetId)}/notebook`);
+  const res = await apiFetch(`/api/datasets/${encodeURIComponent(datasetId)}/notebook`);
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -200,7 +279,7 @@ export async function updateNotebookCell(
   cellId: string,
   updates: { title?: string; note?: string; pinned?: boolean; verified?: boolean }
 ): Promise<QueryResponse> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/datasets/${encodeURIComponent(datasetId)}/notebook/cells/${encodeURIComponent(cellId)}`,
     {
       method: 'PATCH',
@@ -216,7 +295,7 @@ export async function deleteNotebookCellApi(
   datasetId: string,
   cellId: string
 ): Promise<void> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/datasets/${encodeURIComponent(datasetId)}/notebook/cells/${encodeURIComponent(cellId)}`,
     { method: 'DELETE' }
   );
@@ -227,7 +306,7 @@ export async function reorderNotebookCellsApi(
   datasetId: string,
   cellIds: string[]
 ): Promise<void> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/datasets/${encodeURIComponent(datasetId)}/notebook/reorder`,
     {
       method: 'PUT',
@@ -243,7 +322,7 @@ export async function restoreNotebookCellApi(
   cell: QueryResponse,
   index: number
 ): Promise<QueryResponse> {
-  const res = await fetch(
+  const res = await apiFetch(
     `/api/datasets/${encodeURIComponent(datasetId)}/notebook/cells/restore`,
     {
       method: 'POST',

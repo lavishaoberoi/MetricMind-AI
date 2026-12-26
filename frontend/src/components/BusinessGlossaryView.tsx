@@ -8,7 +8,13 @@ import {
 } from '../api';
 import type { GlossaryTerm } from '../types';
 
-export const BusinessGlossaryView: React.FC = () => {
+interface BusinessGlossaryViewProps {
+  datasetId?: string;
+}
+
+export const BusinessGlossaryView: React.FC<BusinessGlossaryViewProps> = ({
+  datasetId = '',
+}) => {
   const [terms, setTerms] = useState<GlossaryTerm[]>([]);
   const [term, setTerm] = useState('');
   const [formula, setFormula] = useState('');
@@ -18,7 +24,7 @@ export const BusinessGlossaryView: React.FC = () => {
 
   useEffect(() => {
     fetchGlossary().then(setTerms).catch(() => setTerms([]));
-  }, []);
+  }, [datasetId]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,7 +76,7 @@ export const BusinessGlossaryView: React.FC = () => {
           </div>
         </div>
         <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15] tabular-nums">
-          {terms.filter((t) => t.active).length} Active Rules
+          {terms.filter((t) => t.active && t.compatible !== false).length} Compatible Active Rules
         </span>
       </div>
 
@@ -159,13 +165,22 @@ export const BusinessGlossaryView: React.FC = () => {
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h4 className="text-sm font-semibold text-[#09090B] dark:text-[#FAFAFA]">
                       {item.term}
                     </h4>
                     <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-[#E0F2FE] text-[#0284C7] dark:bg-[#38BDF8]/15 dark:text-[#38BDF8]">
                       {item.formula}
                     </span>
+                    {item.compatible !== false ? (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                        ✓ Compatible with active dataset
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-[#FEF9C3] text-[#854D0E] dark:bg-[#FACC15]/15 dark:text-[#FACC15] border border-[#FACC15]/40">
+                        Inactive • Requires: {(item.missing_columns || []).join(', ')}
+                      </span>
+                    )}
                   </div>
                   {item.description && (
                     <p className="text-xs text-[#71717A]">{item.description}</p>
