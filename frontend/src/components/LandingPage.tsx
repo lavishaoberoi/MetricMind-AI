@@ -60,14 +60,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#71717A]">
+            <a href="#pipeline" className="hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors">
+              Pipeline
+            </a>
             <a href="#features" className="hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors">
               Features
             </a>
-            <a href="#privacy" className="hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors">
-              Privacy Architecture
-            </a>
-            <a href="#powerbi" className="hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors">
-              Power BI Sync
+            <a href="#architecture" className="hover:text-[#09090B] dark:hover:text-[#FAFAFA] transition-colors">
+              Security &amp; Architecture
             </a>
           </nav>
 
@@ -111,9 +111,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </h1>
 
         <p className="mt-5 text-base sm:text-lg text-[#71717A] max-w-2xl mx-auto leading-relaxed">
-          Natural-language DuckDB analytics, automated IsolationForest anomaly detection, sub-5ms
-          verified SQL caching, and Power BI DAX sync—without ever exposing a single spreadsheet
-          row to external LLMs.
+          Ask questions in plain English to generate instant charts, uncover hidden anomalies, and
+          sync verified insights to Power BI—without ever exposing a single spreadsheet row to
+          external AI.
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -135,7 +135,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
 
         {/* Interactive UI Preview Card: Zero-Row Exposure Pipeline */}
-        <div className="mt-12 rounded-2xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-6 sm:p-8 text-left shadow-[0_20px_50px_-20px_rgba(9,9,11,0.12)]">
+        <div
+          id="pipeline"
+          className="scroll-mt-24 mt-12 rounded-2xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-6 sm:p-8 text-left shadow-[0_20px_50px_-20px_rgba(9,9,11,0.12)]"
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 pb-5 mb-6 border-b border-[#E4E4E7] dark:border-white/[0.08]">
             <div className="flex items-center gap-2 text-xs font-semibold">
               <span className="w-2.5 h-2.5 rounded-full bg-[#F472B6]" />
@@ -200,7 +203,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* 4-Pillar Feature Bento Grid */}
-      <section id="features" className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+      <section id="features" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <div className="mb-8 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
             Built for enterprise trust and analyst speed
@@ -271,7 +274,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       </section>
 
       {/* Architecture & Security Comparison Strip */}
-      <section id="privacy" className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+      <section id="architecture" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 py-12">
         <div className="rounded-2xl border border-[#E4E4E7] dark:border-white/[0.08] bg-white dark:bg-[#121215] p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-3 p-4 rounded-xl bg-[#FCE7F3]/40 dark:bg-[#F472B6]/[0.06] border border-[#F472B6]/30">
             <h3 className="text-sm font-bold text-[#9D174D] dark:text-[#F472B6]">
