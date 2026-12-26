@@ -142,13 +142,18 @@ def _extract_json_block(text: str) -> dict[str, Any] | None:
 def _match_glossary_metric(
     q: str, glossary_terms: list[dict[str, Any]] | None, cols: dict[str, Any]
 ) -> tuple[str | None, str | None, str | None]:
-    """Match active Business Glossary terms to SQL expressions or WHERE filters."""
+    """Match active Business Glossary terms to SQL expressions or WHERE filters.
+
+    Only applies a glossary rule if its referenced columns exist in the active dataset.
+    """
     if not glossary_terms:
         return None, None, None
 
     matched_expr: str | None = None
     matched_alias: str | None = None
     matched_filter: str | None = None
+    col_set = set(cols.keys())
+    sql_keywords = {"sum", "avg", "min", "max", "count", "nullif", "round", "case", "when", "then", "else", "end", "and", "or", "not"}
 
     for item in glossary_terms:
         if not item.get("active", True):
@@ -161,16 +166,25 @@ def _match_glossary_metric(
             formula = str(item.get("formula", "")).strip()
             safe_alias = re.sub(r"[^a-z0-9_]+", "_", term.lower()).strip("_") or "custom_metric"
 
-            # Filter rule (e.g., churn > 5.0)
+            # Verify referenced identifiers in sql_expr exist in active dataset
+            expr_to_check = sql_expr or formula.lower()
+            ident_tokens = {
+                tok.lower()
+                for tok in re.findall(r"\b[a-zA-Z_][a-zA-Z0-9_]*\b", expr_to_check)
+                if tok.lower() not in sql_keywords
+            }
+            if ident_tokens and not ident_tokens.issubset(col_set):
+                continue
+
             if any(op in (sql_expr or formula) for op in (">", "<", "=")) and "sum(" not in sql_expr.lower():
                 matched_filter = sql_expr or formula
             elif sql_expr:
                 matched_expr = f"ROUND({sql_expr}, 2)"
                 matched_alias = safe_alias
-            elif "revenue" in formula.lower() and "refund" in formula.lower() and "cac" in formula.lower() and "revenue" in cols:
+            elif "revenue" in formula.lower() and "refund" in formula.lower() and "cac" in formula.lower() and "revenue" in col_set and "refunds" in col_set and "cac" in col_set:
                 matched_expr = "ROUND((SUM(revenue - cac - refunds) / NULLIF(SUM(revenue), 0)) * 100, 2)"
                 matched_alias = safe_alias
-            elif "revenue" in formula.lower() and "refund" in formula.lower() and "revenue" in cols:
+            elif "revenue" in formula.lower() and "refund" in formula.lower() and "revenue" in col_set and "refunds" in col_set:
                 matched_expr = "ROUND(SUM(revenue - refunds), 2)"
                 matched_alias = safe_alias
 
@@ -273,27 +287,44 @@ def _deterministic_sql_fallback(
     # Check Business Glossary match first
     glossary_expr, glossary_alias, glossary_filter = _match_glossary_metric(q, glossary_terms, cols)
 
-    # Identify target metric from question (matching exact, spaced, or token substrings)
+    # Identify target metric from question (matching exact, spaced, or partial tokens)
     metric = prior_metric or default_metric
-    q_tokens = set(re.findall(r"[a-z0-9]+", q))
+    q_tokens = [t for t in re.findall(r"[a-z0-9]+", q) if len(t) >= 3]
+    q_token_set = set(q_tokens)
     for nc in numeric_cols:
         nc_spaced = nc.replace("_", " ")
         if nc_spaced in q or nc in q:
             metric = nc
             break
         nc_tokens = [t for t in nc.split("_") if len(t) >= 3]
-        if any(t in q_tokens or t in q for t in nc_tokens):
+        if any(t in q_token_set or t in q for t in nc_tokens) or any(
+            len(qt) >= 4 and qt in nc for qt in q_tokens
+        ):
             metric = nc
             break
 
+    is_count = any(k in q for k in ("how many", "count ", "number of"))
     is_rate = (
         metric in ("churn", "cac", "income")
         or any(k in metric for k in ("rate", "pct", "avg", "mean", "margin"))
         or any(k in q for k in ("avg ", "average ", "mean "))
     )
     agg_fn = "AVG" if is_rate else "SUM"
-    metric_expr = glossary_expr or f"ROUND({agg_fn}({metric}), 2)"
-    metric_alias = glossary_alias or (f"avg_{metric}" if is_rate else f"total_{metric}")
+    if is_count and not glossary_expr:
+        metric_expr = "COUNT(*)"
+        metric_alias = "record_count"
+    else:
+        metric_expr = glossary_expr or f"ROUND({agg_fn}({metric}), 2)"
+        metric_alias = glossary_alias or (f"avg_{metric}" if is_rate else f"total_{metric}")
+
+    # Detect explicit Top N limit (e.g., "top 5", "highest", "lowest")
+    top_match = re.search(r"\btop\s+(\d+)\b", q)
+    if top_match:
+        limit_n = max(1, min(int(top_match.group(1)), 100))
+    elif any(k in q for k in ("top ", "highest", "lowest", "best", "worst")):
+        limit_n = 10
+    else:
+        limit_n = 50
 
     # Build WHERE clause from follow-up filters + glossary filters
     where_parts: list[str] = list(prior_wheres) if is_followup else []
@@ -320,14 +351,22 @@ def _deterministic_sql_fallback(
             group_col = cc
             break
         cc_tokens = [t for t in cc.split("_") if len(t) >= 3]
-        if any(t in q_tokens for t in cc_tokens):
+        if any(t in q_token_set for t in cc_tokens) or any(
+            len(qt) >= 4 and qt in cc for qt in q_tokens
+        ):
             group_col = cc
             break
     if not group_col and is_followup and prior_group:
         group_col = prior_group
 
     # Heatmap if 2 categorical dimensions mentioned
-    mentioned_cats = [cc for cc in cat_cols if cc.replace("_", " ") in q or cc in q]
+    mentioned_cats = [
+        cc
+        for cc in cat_cols
+        if cc.replace("_", " ") in q
+        or cc in q
+        or any(len(qt) >= 4 and qt in cc for qt in q_tokens)
+    ]
     if len(mentioned_cats) >= 2 or ("heatmap" in q and len(cat_cols) >= 2):
         c1 = mentioned_cats[0] if len(mentioned_cats) >= 1 else cat_cols[0]
         c2 = mentioned_cats[1] if len(mentioned_cats) >= 2 else cat_cols[1]
@@ -343,7 +382,8 @@ def _deterministic_sql_fallback(
         for nc in numeric_cols
         if nc.replace("_", " ") in q
         or nc in q
-        or any(t in q_tokens for t in nc.split("_") if len(t) >= 3)
+        or any(t in q_token_set for t in nc.split("_") if len(t) >= 3)
+        or any(len(qt) >= 4 and qt in nc for qt in q_tokens)
     ]
     if (len(mentioned_nums) >= 2 and any(k in q for k in ("vs", "versus", "correlat", "scatter", "relationship", "against"))):
         x_m, y_m = mentioned_nums[0], mentioned_nums[1]
@@ -375,11 +415,17 @@ def _deterministic_sql_fallback(
     # Categorical breakdown
     if group_col or all_dims:
         dim = group_col or all_dims[0]
-        order_dir = "ASC" if any(k in q for k in ("lowest", "worst", "bottom", "least")) else "DESC"
-        sql = (
-            f"SELECT {dim}, {metric_expr} AS {metric_alias}, COUNT(*) AS record_count "
-            f"FROM {table}{where_sql} GROUP BY {dim} ORDER BY {metric_alias} {order_dir} LIMIT 50"
-        )
+        order_dir = "ASC" if any(k in q for k in ("lowest", "worst", "bottom", "least", "min ")) else "DESC"
+        if is_count and not glossary_expr:
+            sql = (
+                f"SELECT {dim}, COUNT(*) AS record_count "
+                f"FROM {table}{where_sql} GROUP BY {dim} ORDER BY record_count {order_dir} LIMIT {limit_n}"
+            )
+        else:
+            sql = (
+                f"SELECT {dim}, {metric_expr} AS {metric_alias}, COUNT(*) AS record_count "
+                f"FROM {table}{where_sql} GROUP BY {dim} ORDER BY {metric_alias} {order_dir} LIMIT {limit_n}"
+            )
         return {"sql": sql, "chart_type": "bar", "x_col": dim, "y_col": metric_alias}
 
     # Clean numeric summary fallback if no categorical/date dimensions exist

@@ -1,5 +1,5 @@
 {
-  "active_dataset_id": "marketing_campaign_69fe14",
+  "active_dataset_id": "sample_business_data",
   "datasets": [
     {
       "id": "sample_business_data",
@@ -11,6 +11,67 @@
       "created_at": "2026-12-26T10:39:01.746434+00:00",
       "is_sample": true,
       "notebook_cells": [
+        {
+          "id": "eb963032",
+          "title": "what is arpu by region?",
+          "note": "",
+          "pinned": false,
+          "question": "what is arpu by region?",
+          "sql": "SELECT region, ROUND(SUM(revenue) / NULLIF(SUM(active_customers), 0), 2) AS arpu, COUNT(*) AS record_count FROM business_data GROUP BY region ORDER BY arpu DESC LIMIT 50",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 29.2,
+          "chart": {
+            "type": "bar",
+            "x_col": "region",
+            "y_col": "arpu",
+            "z_col": null,
+            "label_col": null
+          },
+          "data": {
+            "sql": "SELECT region, ROUND(SUM(revenue) / NULLIF(SUM(active_customers), 0), 2) AS arpu, COUNT(*) AS record_count FROM business_data GROUP BY region ORDER BY arpu DESC LIMIT 50",
+            "columns": [
+              "region",
+              "arpu",
+              "record_count"
+            ],
+            "rows": [
+              {
+                "region": "North America",
+                "arpu": 75.68,
+                "record_count": 510
+              },
+              {
+                "region": "APAC",
+                "arpu": 75.04,
+                "record_count": 247
+              },
+              {
+                "region": "Europe",
+                "arpu": 74.76,
+                "record_count": 328
+              },
+              {
+                "region": "LATAM",
+                "arpu": 71.98,
+                "record_count": 115
+              }
+            ],
+            "row_count": 4,
+            "truncated": false,
+            "execution_ms": 12.7,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 4 region segments, North America leads arpu at 75.68, while LATAM trails at 71.98 (average: 74.37).",
+            "root_cause_hypothesis": "The 5.1% spread between North America and LATAM suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark North America's acquisition and retention playbook, and audit LATAM for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T12:15:14.470096+00:00"
+        },
         {
           "id": "13b387bb",
           "title": "Compare revenue vs orders scatter",
@@ -11291,6 +11352,330 @@
       "created_at": "2026-12-26T11:46:39.954466+00:00",
       "is_sample": false,
       "notebook_cells": [
+        {
+          "id": "f5929d35",
+          "title": "what is ARPU by region?",
+          "note": "",
+          "pinned": false,
+          "question": "what is ARPU by region?",
+          "sql": "SELECT education, ROUND(SUM(id), 2) AS total_id, COUNT(*) AS record_count FROM business_data GROUP BY education ORDER BY total_id DESC LIMIT 50",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 31.0,
+          "chart": {
+            "type": "bar",
+            "x_col": "education",
+            "y_col": "total_id",
+            "z_col": null,
+            "label_col": null
+          },
+          "data": {
+            "sql": "SELECT education, ROUND(SUM(id), 2) AS total_id, COUNT(*) AS record_count FROM business_data GROUP BY education ORDER BY total_id DESC LIMIT 50",
+            "columns": [
+              "education",
+              "total_id",
+              "record_count"
+            ],
+            "rows": [
+              {
+                "education": "Graduation",
+                "total_id": 6370394.0,
+                "record_count": 1127
+              },
+              {
+                "education": "PhD",
+                "total_id": 2730881.0,
+                "record_count": 486
+              },
+              {
+                "education": "Master",
+                "total_id": 1999350.0,
+                "record_count": 370
+              },
+              {
+                "education": "2n Cycle",
+                "total_id": 1134407.0,
+                "record_count": 203
+              },
+              {
+                "education": "Basic",
+                "total_id": 291406.0,
+                "record_count": 54
+              }
+            ],
+            "row_count": 5,
+            "truncated": false,
+            "execution_ms": 8.78,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 5 education segments, Graduation leads total id at 6,370,394.00, while Basic trails at 291,406.00 (average: 2,505,287.60).",
+            "root_cause_hypothesis": "The 2,086.1% spread between Graduation and Basic suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark Graduation's acquisition and retention playbook, and audit Basic for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T12:11:42.968780+00:00"
+        },
+        {
+          "id": "86e0281d",
+          "title": "How many customers are in each education level?",
+          "note": "",
+          "pinned": false,
+          "question": "How many customers are in each education level?",
+          "sql": "SELECT education, COUNT(*) AS record_count FROM business_data GROUP BY education ORDER BY record_count DESC LIMIT 50",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 18.9,
+          "chart": {
+            "type": "bar",
+            "x_col": "education",
+            "y_col": "record_count",
+            "z_col": null,
+            "label_col": null
+          },
+          "data": {
+            "sql": "SELECT education, COUNT(*) AS record_count FROM business_data GROUP BY education ORDER BY record_count DESC LIMIT 50",
+            "columns": [
+              "education",
+              "record_count"
+            ],
+            "rows": [
+              {
+                "education": "Graduation",
+                "record_count": 1127
+              },
+              {
+                "education": "PhD",
+                "record_count": 486
+              },
+              {
+                "education": "Master",
+                "record_count": 370
+              },
+              {
+                "education": "2n Cycle",
+                "record_count": 203
+              },
+              {
+                "education": "Basic",
+                "record_count": 54
+              }
+            ],
+            "row_count": 5,
+            "truncated": false,
+            "execution_ms": 4.81,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 5 education segments, Graduation leads record count at 1,127.00, while Basic trails at 54.00 (average: 448.00).",
+            "root_cause_hypothesis": "The 1,987.0% spread between Graduation and Basic suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark Graduation's acquisition and retention playbook, and audit Basic for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T12:11:14.542602+00:00"
+        },
+        {
+          "id": "df02a5b6",
+          "title": "Top 5 marital status by total income",
+          "note": "",
+          "pinned": false,
+          "question": "Top 5 marital status by total income",
+          "sql": "SELECT marital_status, ROUND(AVG(income), 2) AS avg_income, COUNT(*) AS record_count FROM business_data GROUP BY marital_status ORDER BY avg_income DESC LIMIT 5",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 21.1,
+          "chart": {
+            "type": "bar",
+            "x_col": "marital_status",
+            "y_col": "avg_income",
+            "z_col": null,
+            "label_col": null
+          },
+          "data": {
+            "sql": "SELECT marital_status, ROUND(AVG(income), 2) AS avg_income, COUNT(*) AS record_count FROM business_data GROUP BY marital_status ORDER BY avg_income DESC LIMIT 5",
+            "columns": [
+              "marital_status",
+              "avg_income",
+              "record_count"
+            ],
+            "rows": [
+              {
+                "marital_status": "Absurd",
+                "avg_income": 72365.5,
+                "record_count": 2
+              },
+              {
+                "marital_status": "Widow",
+                "avg_income": 56481.55,
+                "record_count": 77
+              },
+              {
+                "marital_status": "Together",
+                "avg_income": 53245.53,
+                "record_count": 580
+              },
+              {
+                "marital_status": "Divorced",
+                "avg_income": 52834.23,
+                "record_count": 232
+              },
+              {
+                "marital_status": "Married",
+                "avg_income": 51724.98,
+                "record_count": 864
+              }
+            ],
+            "row_count": 5,
+            "truncated": false,
+            "execution_ms": 5.94,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 5 marital status segments, Absurd leads avg income at 72,365.50, while Married trails at 51,724.98 (average: 57,330.36).",
+            "root_cause_hypothesis": "The 39.9% spread between Absurd and Married suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark Absurd's acquisition and retention playbook, and audit Married for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T12:11:14.502144+00:00"
+        },
+        {
+          "id": "4e2f721e",
+          "title": "What is the average income by education?",
+          "note": "",
+          "pinned": false,
+          "question": "What is the average income by education?",
+          "sql": "SELECT education, ROUND(AVG(income), 2) AS avg_income, COUNT(*) AS record_count FROM business_data GROUP BY education ORDER BY avg_income DESC LIMIT 50",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 26.5,
+          "chart": {
+            "type": "bar",
+            "x_col": "education",
+            "y_col": "avg_income",
+            "z_col": null,
+            "label_col": null
+          },
+          "data": {
+            "sql": "SELECT education, ROUND(AVG(income), 2) AS avg_income, COUNT(*) AS record_count FROM business_data GROUP BY education ORDER BY avg_income DESC LIMIT 50",
+            "columns": [
+              "education",
+              "avg_income",
+              "record_count"
+            ],
+            "rows": [
+              {
+                "education": "PhD",
+                "avg_income": 56145.31,
+                "record_count": 486
+              },
+              {
+                "education": "Master",
+                "avg_income": 52917.53,
+                "record_count": 370
+              },
+              {
+                "education": "Graduation",
+                "avg_income": 52720.37,
+                "record_count": 1127
+              },
+              {
+                "education": "2n Cycle",
+                "avg_income": 47633.19,
+                "record_count": 203
+              },
+              {
+                "education": "Basic",
+                "avg_income": 20306.26,
+                "record_count": 54
+              }
+            ],
+            "row_count": 5,
+            "truncated": false,
+            "execution_ms": 10.88,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 5 education segments, PhD leads avg income at 56,145.31, while Basic trails at 20,306.26 (average: 45,944.53).",
+            "root_cause_hypothesis": "The 176.5% spread between PhD and Basic suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark PhD's acquisition and retention playbook, and audit Basic for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T12:11:14.457727+00:00"
+        },
+        {
+          "id": "f7e3c411",
+          "title": "Compare z costcontact vs z revenue across education",
+          "note": "",
+          "pinned": false,
+          "question": "Compare z costcontact vs z revenue across education",
+          "sql": "SELECT education, ROUND(AVG(z_costcontact), 2) AS z_costcontact, ROUND(AVG(z_revenue), 2) AS z_revenue FROM business_data GROUP BY education",
+          "attempts": 1,
+          "correction_log": [],
+          "provider_used": "local_fallback",
+          "mode": "cloud",
+          "verified": false,
+          "llm_latency_ms": 38.3,
+          "chart": {
+            "type": "scatter",
+            "x_col": "z_costcontact",
+            "y_col": "z_revenue",
+            "z_col": null,
+            "label_col": "education"
+          },
+          "data": {
+            "sql": "SELECT education, ROUND(AVG(z_costcontact), 2) AS z_costcontact, ROUND(AVG(z_revenue), 2) AS z_revenue FROM business_data GROUP BY education",
+            "columns": [
+              "education",
+              "z_costcontact",
+              "z_revenue"
+            ],
+            "rows": [
+              {
+                "education": "Basic",
+                "z_costcontact": 3.0,
+                "z_revenue": 11.0
+              },
+              {
+                "education": "Master",
+                "z_costcontact": 3.0,
+                "z_revenue": 11.0
+              },
+              {
+                "education": "PhD",
+                "z_costcontact": 3.0,
+                "z_revenue": 11.0
+              },
+              {
+                "education": "Graduation",
+                "z_costcontact": 3.0,
+                "z_revenue": 11.0
+              },
+              {
+                "education": "2n Cycle",
+                "z_costcontact": 3.0,
+                "z_revenue": 11.0
+              }
+            ],
+            "row_count": 5,
+            "truncated": false,
+            "execution_ms": 8.76,
+            "cached": false
+          },
+          "insight": {
+            "observation": "Across 5 education segments, Basic leads z costcontact at 3.00, while 2n Cycle trails at 3.00 (average: 3.00).",
+            "root_cause_hypothesis": "The 0.0% spread between Basic and 2n Cycle suggests concentrated demand, pricing/mix differences, or channel efficiency variance.",
+            "recommended_action": "Benchmark Basic's acquisition and retention playbook, and audit 2n Cycle for conversion bottlenecks or elevated churn/refund exposure."
+          },
+          "created_at": "2026-12-26T12:06:58.333198+00:00"
+        },
         {
           "id": "ff58477c",
           "title": "Compare average z revenue by marital status",

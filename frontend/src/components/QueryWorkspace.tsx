@@ -119,10 +119,10 @@ export const QueryWorkspace: React.FC<QueryWorkspaceProps> = ({
 
     setLoading(true);
     setPendingQuestion(trimmed);
-    setQuestion('');
     setError(null);
     try {
       const res = await runNlQuery(trimmed, aiSettings, conversationContext);
+      setQuestion('');
       onCellsChange([res, ...cells]);
       setConversationContext((prev) =>
         [...prev, { question: trimmed, sql: res.sql }].slice(-3)
